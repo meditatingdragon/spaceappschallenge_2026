@@ -1,0 +1,26 @@
+{
+  "workbench.colorCustomizations": {
+    "titleBar.activeBackground": "#1100c9",
+    "titleBar.activeForeground": "#fff",
+    "titleBar.inactiveBackground": "#1100c9",
+    "titleBar.inactiveForeground": "#fff",
+    "statusBar.foreground": "#fff",
+    "statusBar.background": "#1100c9"
+  },
+  "colorize.languages": ["javascript", "typescript", "python"],
+  "permissions": {
+    "preset": "request-review",
+    "outsideWorkspaceAccess": "deny",
+    "deny": [
+      "read_file(.env)",
+      "read_file(.env.*)",
+      "read_file(./.env)",
+      "read_file(./.env.*)",
+      "read_file(./secrets/**)",
+      "read_file(~/.ssh/**)",
+      "read_file(~/.aws/**)",
+      "Bash(cat .env*)",
+      "Bash(source .env*)"
+    ]
+  }
+}
