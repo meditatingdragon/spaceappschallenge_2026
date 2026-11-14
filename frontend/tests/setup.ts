@@ -18,6 +18,14 @@ import { vi } from "vitest";
 (globalThis as any).onMounted = onMounted;
 (globalThis as any).onUnmounted = onUnmounted;
 
+const states: Record<string, any> = {};
+(globalThis as any).useState = (key: string, init?: () => any) => {
+  if (!states[key]) {
+    states[key] = ref(init ? init() : undefined);
+  }
+  return states[key];
+};
+
 // Nuxt composables auto-import stubs
 (globalThis as any).useRouter = () => ({
   push: vi.fn(),

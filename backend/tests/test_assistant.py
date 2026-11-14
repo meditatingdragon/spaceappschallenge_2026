@@ -164,3 +164,16 @@ async def test_proactive_prompts_and_dialogue_history(
     assert "USER" in roles
     assert "ASSISTANT" in roles
 
+
+@pytest.mark.asyncio
+async def test_assistant_chat_without_ids(client: AsyncClient):
+    # Test sending conversational message without crew_member_id or mission_id
+    res = await client.post(
+        "/api/assistant/chat",
+        json={"message": "Explain radiation hazards in microgravity."},
+    )
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert "reply" in data
+    assert len(data["reply"]) > 0
+

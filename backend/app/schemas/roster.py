@@ -90,16 +90,25 @@ class CrewRead(BaseModel):
     members: list[CrewMemberRead] = []
 
 
+from app.schemas.mission_profile import MissionProfileResponse
+
+
 class MissionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     name: str
-    phase: MissionPhase
+    phase: str
     duration_days: int
+    duration_hours: Optional[int] = None
     comm_delay_sec: int
-    status: MissionStatus
+    status: str
     created_at: datetime
     crews: list[CrewRead] = []
+    profile: Optional[MissionProfileResponse] = None
+
+
+class MissionReadWithProfile(MissionRead):
+    pass
 
 
 class AstronautTelemetrySummary(BaseModel):

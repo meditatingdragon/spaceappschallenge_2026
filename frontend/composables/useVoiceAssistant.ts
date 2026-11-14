@@ -3,6 +3,8 @@ import type {
   AssistantChatResponse,
   ProactivePrompt
 } from "~/types/assistant";
+import { useRosterStore } from "~/stores/rosterStore";
+import { useDashboardStore } from "~/stores/dashboardStore";
 
 export const useVoiceAssistant = () => {
   const isListening = ref(false);
@@ -13,8 +15,9 @@ export const useVoiceAssistant = () => {
   const proactivePrompts = ref<ProactivePrompt[]>([]);
   const isWidgetOpen = ref(false);
 
-  const activeCrewMemberId = ref<string>("");
-  const activeMissionId = ref<string>("");
+  // Shared active astronaut & mission context across the application
+  const activeCrewMemberId = useState<string>("voiceAssistantCrewMemberId", () => "");
+  const activeMissionId = useState<string>("voiceAssistantMissionId", () => "");
 
   const { fetchApi } = useApiClient();
   const router = useRouter();
@@ -119,14 +122,27 @@ export const useVoiceAssistant = () => {
     });
 
     try {
+      const rosterStore = useRosterStore();
+      const dashboardStore = useDashboardStore();
+
+      const memberId =
+        activeCrewMemberId.value ||
+        dashboardStore.telemetrySummaries[0]?.crew_member_id ||
+        rosterStore.members[0]?.id;
+
+      const missionId =
+        activeMissionId.value ||
+        dashboardStore.selectedMissionId ||
+        rosterStore.activeMission?.id;
+
       const payload: Record<string, any> = {
         message: queryText
       };
-      if (activeCrewMemberId.value) {
-        payload.crew_member_id = activeCrewMemberId.value;
+      if (memberId && typeof memberId === "string" && memberId.trim().length > 10) {
+        payload.crew_member_id = memberId.trim();
       }
-      if (activeMissionId.value) {
-        payload.mission_id = activeMissionId.value;
+      if (missionId && typeof missionId === "string" && missionId.trim().length > 10) {
+        payload.mission_id = missionId.trim();
       }
 
       const res = await fetchApi<AssistantChatResponse>("/api/assistant/chat", {
@@ -164,11 +180,19 @@ export const useVoiceAssistant = () => {
     }
   };
 
-  const fetchPrompts = async (crewMemberId: string) => {
-    if (!crewMemberId) return;
+  const fetchPrompts = async (crewMemberId?: string) => {
+    const rosterStore = useRosterStore();
+    const dashboardStore = useDashboardStore();
+    const targetMemberId =
+      crewMemberId ||
+      activeCrewMemberId.value ||
+      dashboardStore.telemetrySummaries[0]?.crew_member_id ||
+      rosterStore.members[0]?.id;
+
+    if (!targetMemberId || targetMemberId.length < 10) return;
     try {
       const prompts = await fetchApi<ProactivePrompt[]>(
-        `/api/assistant/prompts/${crewMemberId}`
+        `/api/assistant/prompts/${targetMemberId}`
       );
       proactivePrompts.value = prompts || [];
     } catch (err) {

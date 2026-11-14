@@ -11,6 +11,8 @@ import {
   Compass
 } from "lucide-vue-next";
 import { useVoiceAssistant } from "~/composables/useVoiceAssistant";
+import { useRosterStore } from "~/stores/rosterStore";
+import { useDashboardStore } from "~/stores/dashboardStore";
 import AudioWaveformVisualizer from "./AudioWaveformVisualizer.vue";
 import ProactivePromptToast from "./ProactivePromptToast.vue";
 import type { ProactivePrompt } from "~/types/assistant";
@@ -29,18 +31,39 @@ const {
   sendQuery
 } = voiceAssistant;
 
+const rosterStore = useRosterStore();
+const dashboardStore = useDashboardStore();
+
 const isOpen = ref(false);
 const inputQuery = ref("");
 const transcriptContainer = ref<HTMLDivElement | null>(null);
 
-// Proactive prompt state
-const activeProactivePrompt = ref<ProactivePrompt | null>({
-  crew_member_id: "cm-001",
-  mission_id: "m-001",
-  prompt_type: "OVERDUE_DAILY",
-  message: "Commander, your scheduled 24-hour Daily Health evaluation is pending. Would you like to record vitals now?",
-  target_route: "/assessments/daily",
-  priority: "HIGH"
+// Active astronaut label for assistant dialogue context
+const activeAstronautLabel = computed(() => {
+  const currentSummary = dashboardStore.telemetrySummaries.find(
+    (s) => s.crew_member_id === voiceAssistant.activeCrewMemberId.value
+  ) || dashboardStore.telemetrySummaries[0];
+
+  if (currentSummary) {
+    return `${currentSummary.role} ${currentSummary.callsign}`;
+  }
+  const member = rosterStore.members.find(
+    (m) => m.id === voiceAssistant.activeCrewMemberId.value
+  ) || rosterStore.members[0];
+  if (member) {
+    return `${member.role} ${member.callsign}`;
+  }
+  return "Crew Member";
+});
+
+// Proactive prompt state dynamically loaded
+const activeProactivePrompt = ref<ProactivePrompt | null>(null);
+
+onMounted(async () => {
+  await voiceAssistant.fetchPrompts();
+  if (voiceAssistant.proactivePrompts.value.length > 0) {
+    activeProactivePrompt.value = voiceAssistant.proactivePrompts.value[0];
+  }
 });
 
 const quickChips = [
@@ -138,8 +161,8 @@ onMounted(() => {
             <h3 class="text-sm font-semibold text-white tracking-wide">
               Aegis Health Assistant
             </h3>
-            <p class="text-[11px] font-mono text-cyan-400">
-              Voice & Clinical Decision Support
+            <p class="text-[11px] font-mono text-cyan-400 truncate max-w-[220px]">
+              {{ activeAstronautLabel }} • Clinical Support
             </p>
           </div>
         </div>

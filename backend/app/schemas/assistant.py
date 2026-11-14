@@ -24,8 +24,8 @@ class ToolAction(BaseModel):
 
 
 class AssistantChatRequest(BaseModel):
-    crew_member_id: UUID
-    mission_id: UUID
+    crew_member_id: Optional[UUID] = None
+    mission_id: Optional[UUID] = None
     message: str = Field(..., min_length=1, max_length=1000)
 
 
