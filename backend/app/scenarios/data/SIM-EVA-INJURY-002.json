@@ -1,0 +1,132 @@
+{
+  "metadata": {
+    "scenario_id": "SIM-EVA-INJURY-002",
+    "scenario_name": "Post-EVA Localized Knee Joint Trauma",
+    "description": "Dr. Aris Thorne reports post-EVA musculoskeletal pain and stiffness in the left knee (Severity 6/10) following a 6-hour regolith core drilling excursion. Readiness score is 75.0 (CAUTION).",
+    "mission_phase": "LUNAR_SURFACE",
+    "target_hazard": "ALTERED_GRAVITY",
+    "clinical_category": "ALTERED_GRAVITY",
+    "severity": "ELEVATED",
+    "primary_astronaut": "Dr. Aris Thorne",
+    "expected_score": 75.0,
+    "expected_status": "CAUTION"
+  },
+  "mission": {
+    "name": "Artemis III Polar Exploration",
+    "phase": "LUNAR_SURFACE",
+    "duration_hours": 720,
+    "comm_delay_sec": 3,
+    "status": "ACTIVE"
+  },
+  "mission_profile": {
+    "eclss_description": "Closed-loop Lunar Habitat Life Support System",
+    "cabin_nominal_pressure_kpa": 101.3,
+    "o2_percentage": 20.9,
+    "co2_partial_pressure_mmhg": 2.5,
+    "cabin_temperature_celsius": 21.0,
+    "relative_humidity_percentage": 45.0,
+    "mission_locations": ["LUNAR_SURFACE", "SHACKLETON_CRATER"]
+  },
+  "space_environment": {
+    "surface_location_lat": -89.9,
+    "surface_location_lon": 0.0,
+    "surface_location_name": "Shackleton Crater Drilling Site",
+    "surface_temperature_kelvin": 220.0,
+    "temperature_gradient_k_per_hr": 5.0,
+    "micrometeoroid_flux": 0.002,
+    "dust_particulate_index": 40.0,
+    "cosmic_radiation_gcr_msv_day": 0.45,
+    "gravity_profile_g": 0.166
+  },
+  "mission_tasks": [
+    {
+      "task_id": "TASK-EVA-CORE-002",
+      "task_name": "Shackleton Crater Regolith Core Drilling EVA-1",
+      "title": "Shackleton Crater Regolith Core Drilling EVA-1",
+      "order_index": 2,
+      "estimated_duration_hours": 6.0,
+      "assigned_role": "Science Specialist",
+      "assigned_roles": ["Science Specialist"],
+      "priority": "HIGH",
+      "status": "COMPLETED",
+      "phase": "LUNAR_SURFACE"
+    }
+  ],
+  "schedule_events": [],
+  "crew": {
+    "name": "Artemis Expedition Unit Alpha",
+    "callsign": "Valkyrie Lead",
+    "mission_type": "SURFACE_EXPLORATION"
+  },
+  "crew_members": [
+    {
+      "name": "Dr. Aris Thorne",
+      "callsign": "Apex",
+      "role": "Science Specialist",
+      "baselines": {
+        "resting_heart_rate": 65,
+        "blood_pressure_systolic": 120,
+        "blood_pressure_diastolic": 80,
+        "target_sleep_hours": 7.5
+      }
+    }
+  ],
+  "assessments": [
+    {
+      "crew_member_name": "Dr. Aris Thorne",
+      "assessment_type": "EVA",
+      "metrics": {
+        "pre_breathe_bp_systolic": 132,
+        "pre_breathe_bp_diastolic": 84,
+        "resting_heart_rate": 78,
+        "sleep_duration_24h": 7.0,
+        "ear_fullness_sinus_block": false,
+        "joint_musculoskeletal_pain": true,
+        "pain_location": "Left Knee Joint",
+        "pain_severity_rating": 6,
+        "radiation_dosimeter_msv": 0.45
+      },
+      "score": 75.0,
+      "status": "CAUTION",
+      "limiting_factors": [
+        "POST_EVA_MUSCULOSKELETAL_PAIN",
+        "LOCALIZED_KNEE_TRAUMA"
+      ],
+      "hrp_risk_tags": [
+        "ALTERED_GRAVITY",
+        "EVA_INJURY"
+      ],
+      "submitted_at": "2026-11-14T42:00:00Z"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "ELEVATED",
+      "category": "ALTERED_GRAVITY",
+      "message": "Post-EVA localized musculoskeletal pain reported in left knee joint (Severity: 6/10).",
+      "recommended_action": "Initiate diagnostic joint ultrasound protocol. Apply localized cold compression therapy and restrict high-torque physical activity for 48 hours.",
+      "acknowledged": false,
+      "crew_member_name": "Dr. Aris Thorne"
+    }
+  ],
+  "notifications": [
+    {
+      "title": "POST-EVA INJURY ADVISORY: Dr. Aris Thorne",
+      "body": "Left knee joint pain logged post-EVA excursion. Guided ultrasound diagnostic protocol queued.",
+      "channel": "IN_APP",
+      "is_read": false,
+      "crew_member_name": "Dr. Aris Thorne"
+    }
+  ],
+  "assistant_turns": [
+    {
+      "role": "assistant",
+      "transcript": "Dr. Thorne, your post-EVA assessment has been logged with a status of CAUTION due to left knee joint pain. I have opened the guided ultrasound diagnostic procedure on your primary console.",
+      "tool_actions": {
+        "navigate": "/assessments/ultrasound-guide",
+        "open_modal": "UltrasoundDiagnosticProtocol"
+      },
+      "crew_member_name": "Dr. Aris Thorne"
+    }
+  ]
+}

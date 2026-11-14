@@ -1,0 +1,167 @@
+{
+  "metadata": {
+    "scenario_id": "SIM-ECLSS-HYPERCAPNIA-003",
+    "scenario_name": "ECLSS Scrubber Failure & Multi-Crew Hypercapnia",
+    "description": "Closed-loop Lunar Habitat life support scrubber bed degradation causes cabin ppCO2 to spike to 4.6 mmHg (>3.0 critical threshold). Pilot Elena Vance and Flight Engineer Alex Mercer log elevated resting vitals and headaches.",
+    "mission_phase": "LUNAR_SURFACE",
+    "target_hazard": "HOSTILE_CLOSED_ENVIRONMENT",
+    "clinical_category": "HOSTILE_CLOSED_ENVIRONMENT",
+    "severity": "CRITICAL",
+    "primary_astronaut": "Elena Vance",
+    "expected_score": 65.0,
+    "expected_status": "CAUTION"
+  },
+  "mission": {
+    "name": "Artemis III Polar Exploration",
+    "phase": "LUNAR_SURFACE",
+    "duration_hours": 720,
+    "comm_delay_sec": 3,
+    "status": "ACTIVE"
+  },
+  "mission_profile": {
+    "eclss_description": "Closed-loop Lunar Habitat Life Support System with dual regenerative CO2 scrubber beds",
+    "cabin_nominal_pressure_kpa": 101.3,
+    "o2_percentage": 20.8,
+    "co2_partial_pressure_mmhg": 4.6,
+    "cabin_temperature_celsius": 24.2,
+    "relative_humidity_percentage": 52.0,
+    "mission_locations": ["LUNAR_SURFACE", "HABITAT_ALPHA"]
+  },
+  "space_environment": {
+    "surface_location_lat": -89.9,
+    "surface_location_lon": 0.0,
+    "surface_location_name": "Shackleton Polar Base Habitat",
+    "surface_temperature_kelvin": 210.0,
+    "temperature_gradient_k_per_hr": 4.0,
+    "micrometeoroid_flux": 0.002,
+    "dust_particulate_index": 78.0,
+    "cosmic_radiation_gcr_msv_day": 0.42,
+    "gravity_profile_g": 0.166
+  },
+  "mission_tasks": [
+    {
+      "task_id": "TASK-ECLSS-RECOVERY-003",
+      "task_name": "CO2 Scrubber Bed 2 Inspection & LiOH Canister Swap",
+      "title": "CO2 Scrubber Bed 2 Inspection & LiOH Canister Swap",
+      "order_index": 3,
+      "estimated_duration_hours": 2.0,
+      "assigned_role": "Flight Engineer",
+      "assigned_roles": ["Flight Engineer"],
+      "priority": "CRITICAL",
+      "status": "PENDING",
+      "phase": "LUNAR_SURFACE"
+    }
+  ],
+  "schedule_events": [],
+  "crew": {
+    "name": "Artemis Expedition Unit Alpha",
+    "callsign": "Valkyrie Lead",
+    "mission_type": "SURFACE_EXPLORATION"
+  },
+  "crew_members": [
+    {
+      "name": "Elena Vance",
+      "callsign": "Falcon",
+      "role": "Pilot",
+      "baselines": {
+        "resting_heart_rate": 60,
+        "blood_pressure_systolic": 115,
+        "blood_pressure_diastolic": 75,
+        "target_sleep_hours": 8.0
+      }
+    },
+    {
+      "name": "Alex Mercer",
+      "callsign": "Valkyrie",
+      "role": "Flight Engineer",
+      "baselines": {
+        "resting_heart_rate": 64,
+        "blood_pressure_systolic": 118,
+        "blood_pressure_diastolic": 76,
+        "target_sleep_hours": 8.0
+      }
+    }
+  ],
+  "assessments": [
+    {
+      "crew_member_name": "Elena Vance",
+      "assessment_type": "DAILY",
+      "metrics": {
+        "resting_heart_rate": 84,
+        "blood_pressure_systolic": 134,
+        "blood_pressure_diastolic": 88,
+        "body_temperature_c": 36.8,
+        "blood_glucose_mg_dl": 95,
+        "sleep_hours": 6.5,
+        "subjective_mood_rating": 5,
+        "symptoms": ["Headache", "Dizziness", "Mild Nausea"]
+      },
+      "score": 65.0,
+      "status": "CAUTION",
+      "limiting_factors": [
+        "ELEVATED_HEART_RATE_HYPERCAPNIA",
+        "HEADACHE_SYMPTOM_CLUSTER"
+      ],
+      "hrp_risk_tags": [
+        "HOSTILE_CLOSED_ENVIRONMENT",
+        "CARDIOVASCULAR"
+      ],
+      "submitted_at": "2026-11-14T20:00:00Z"
+    },
+    {
+      "crew_member_name": "Alex Mercer",
+      "assessment_type": "DAILY",
+      "metrics": {
+        "resting_heart_rate": 82,
+        "blood_pressure_systolic": 130,
+        "blood_pressure_diastolic": 86,
+        "body_temperature_c": 36.7,
+        "blood_glucose_mg_dl": 92,
+        "sleep_hours": 6.0,
+        "subjective_mood_rating": 4,
+        "symptoms": ["Headache", "Visual Fatigue"]
+      },
+      "score": 68.0,
+      "status": "CAUTION",
+      "limiting_factors": [
+        "ELEVATED_HEART_RATE_HYPERCAPNIA",
+        "HEADACHE_AND_VISUAL_FATIGUE"
+      ],
+      "hrp_risk_tags": [
+        "HOSTILE_CLOSED_ENVIRONMENT",
+        "CARDIOVASCULAR"
+      ],
+      "submitted_at": "2026-11-14T20:15:00Z"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "CRITICAL",
+      "category": "HOSTILE_CLOSED_ENVIRONMENT",
+      "message": "ECLSS Telemetry Alert: Cabin ppCO2 has reached 4.6 mmHg (Critical limit >3.0 mmHg). Symptom cross-correlation indicates acute hypercapnia cluster across 2 crew members.",
+      "recommended_action": "Inspect ECLSS CO2 scrubber bed 2 immediately. Activate secondary Lithium Hydroxide (LiOH) emergency canisters and increase cabin air recirculation rates.",
+      "acknowledged": false,
+      "crew_member_name": "Elena Vance"
+    }
+  ],
+  "notifications": [
+    {
+      "title": "CRITICAL ECLSS ALERT: Cabin ppCO2 at 4.6 mmHg",
+      "body": "Atmospheric scrubber bed 2 degraded. Multi-crew headache symptoms reported. Immediate switch to LiOH secondary canisters required.",
+      "channel": "VOICE_AND_IN_APP",
+      "is_read": false,
+      "crew_member_name": "Elena Vance"
+    }
+  ],
+  "assistant_turns": [
+    {
+      "role": "assistant",
+      "transcript": "Critical ECLSS Alert: Cabin carbon dioxide partial pressure has risen to 4.6 mmHg, exceeding safe operating limits. This correlates with reported headache symptoms. Please switch to secondary LiOH scrubber beds immediately.",
+      "tool_actions": {
+        "navigate": "/eclss/telemetry",
+        "trigger_audio_alarm": "ALARM_HYPERCAPNIA"
+      },
+      "crew_member_name": "Elena Vance"
+    }
+  ]
+}

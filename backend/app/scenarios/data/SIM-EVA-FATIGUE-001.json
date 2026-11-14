@@ -1,0 +1,142 @@
+{
+  "metadata": {
+    "scenario_id": "SIM-EVA-FATIGUE-001",
+    "scenario_name": "Pre-EVA Acute Fatigue & Psychomotor Degradation",
+    "description": "Commander Maya 'Nova' Lin logs acute sleep debt (4.2h vs 8.0h baseline) and PVT reaction latency (465ms) prior to airlock depressurization at Shackleton Crater. EVA clearance is held.",
+    "mission_phase": "LUNAR_SURFACE",
+    "target_hazard": "ISOLATION_CONFINEMENT",
+    "clinical_category": "COGNITIVE_PERFORMANCE",
+    "severity": "CRITICAL",
+    "primary_astronaut": "Commander Maya 'Nova' Lin",
+    "expected_score": 35.5,
+    "expected_status": "NOT_READY"
+  },
+  "mission": {
+    "name": "Artemis III Polar Exploration",
+    "phase": "LUNAR_SURFACE",
+    "duration_hours": 720,
+    "comm_delay_sec": 3,
+    "status": "ACTIVE"
+  },
+  "mission_profile": {
+    "eclss_description": "Closed-loop Lunar Habitat Life Support System",
+    "cabin_nominal_pressure_kpa": 101.3,
+    "o2_percentage": 20.9,
+    "co2_partial_pressure_mmhg": 2.5,
+    "cabin_temperature_celsius": 21.0,
+    "relative_humidity_percentage": 45.0,
+    "mission_locations": ["LUNAR_SURFACE", "SHACKLETON_CRATER"]
+  },
+  "space_environment": {
+    "surface_location_lat": -89.9,
+    "surface_location_lon": 0.0,
+    "surface_location_name": "Shackleton Crater Rim",
+    "surface_temperature_kelvin": 220.0,
+    "temperature_gradient_k_per_hr": 5.0,
+    "micrometeoroid_flux": 0.002,
+    "dust_particulate_index": 35.0,
+    "cosmic_radiation_gcr_msv_day": 0.45,
+    "gravity_profile_g": 0.166
+  },
+  "mission_tasks": [
+    {
+      "task_id": "TASK-EVA-001",
+      "task_name": "Pre-EVA Airlock Depressurization Checklist",
+      "title": "Pre-EVA Airlock Depressurization Checklist",
+      "order_index": 1,
+      "estimated_duration_hours": 1.5,
+      "assigned_role": "Commander",
+      "assigned_roles": ["Commander"],
+      "priority": "HIGH",
+      "status": "PENDING",
+      "phase": "LUNAR_SURFACE"
+    }
+  ],
+  "schedule_events": [
+    {
+      "event_id": "EVT-EVA-48H",
+      "event_name": "Shackleton Crater Geological Sampling EVA",
+      "title": "Shackleton Crater Geological Sampling EVA",
+      "event_type": "EVA",
+      "severity_risk_level": "HAZARDOUS",
+      "scheduled_met_hours": 48.0,
+      "duration_hours": 6.0,
+      "estimated_duration_hours": 6.0,
+      "screening_required": true,
+      "requires_pre_objective_screening": true,
+      "screening_lead_time_hours": 12.0,
+      "pre_screening_lead_time_hours": 12.0
+    }
+  ],
+  "crew": {
+    "name": "Artemis Expedition Unit Alpha",
+    "callsign": "Valkyrie Lead",
+    "mission_type": "SURFACE_EXPLORATION"
+  },
+  "crew_members": [
+    {
+      "name": "Commander Maya 'Nova' Lin",
+      "callsign": "Nova",
+      "role": "Commander",
+      "baselines": {
+        "resting_heart_rate": 62,
+        "blood_pressure_systolic": 118,
+        "blood_pressure_diastolic": 76,
+        "target_sleep_hours": 8.0
+      }
+    }
+  ],
+  "assessments": [
+    {
+      "crew_member_name": "Commander Maya 'Nova' Lin",
+      "assessment_type": "FATIGUE",
+      "metrics": {
+        "logged_sleep_hours": 4.2,
+        "sleep_quality_rating": 3,
+        "subjective_fatigue_level": 8,
+        "pvt_reaction_time_ms": 465
+      },
+      "score": 35.5,
+      "status": "NOT_READY",
+      "limiting_factors": [
+        "ACUTE_SLEEP_DEBT",
+        "PSYCHOMOTOR_REACTION_LATENCY_EXCESS"
+      ],
+      "hrp_risk_tags": [
+        "COGNITIVE_PERFORMANCE",
+        "ISOLATION_CONFINEMENT"
+      ],
+      "submitted_at": "2026-11-14T36:00:00Z"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "CRITICAL",
+      "category": "COGNITIVE_PERFORMANCE",
+      "message": "EVA readiness score (35.5) fell below clearance threshold (85.0). Psychomotor vigilance reaction time latency exceeded safe operational threshold by 215ms.",
+      "recommended_action": "Hold airlock depressurization. Reassign critical thruster and manual EVA maneuvers. Enforce mandatory 90-minute sleep recovery cycle.",
+      "acknowledged": false,
+      "crew_member_name": "Commander Maya 'Nova' Lin"
+    }
+  ],
+  "notifications": [
+    {
+      "title": "EVA CLEARANCE HOLD: Commander Nova",
+      "body": "Fatigue readiness check returned NOT_READY (35.5). Airlock egress held pending flight surgeon evaluation.",
+      "channel": "VOICE_AND_IN_APP",
+      "is_read": false,
+      "crew_member_name": "Commander Maya 'Nova' Lin"
+    }
+  ],
+  "assistant_turns": [
+    {
+      "role": "assistant",
+      "transcript": "Commander Nova, your fatigue assessment score is 35.5, which is classified as NOT_READY. You have accumulated substantial sleep debt and your reaction time latency is 465 ms. EVA clearance is held.",
+      "tool_actions": {
+        "navigate": "/assessments/eva",
+        "hold_event_id": "EVT-EVA-48H"
+      },
+      "crew_member_name": "Commander Maya 'Nova' Lin"
+    }
+  ]
+}

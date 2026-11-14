@@ -14,6 +14,7 @@
 During long-duration spaceflight—such as lunar exploration under the Artemis program or deep-space transit to Mars—crews face the **5 Hazards of Human Spaceflight** (NASA's **RIDGE** framework: Space Radiation, Isolation and Confinement, Distance from Earth, Altered Gravity, and Hostile Closed Environments). In deep space, real-time consultation with Earth-based flight surgeons is restricted by communication delays (up to 20–40 minutes round-trip), necessitating autonomous clinical decision-support systems.
 
 The **Crew Mission Health Monitoring AI Assistant** provides astronauts and flight surgeons with an intelligent operational platform combining:
+
 - **Hierarchical Mission & Crew Administration** (`Mission -> Crew -> CrewMember`)
 - **Environmental Physics & ECLSS Life Support Profiling** (Thermal ranges, micrometeoroids, dust hazard, radiation, gravity, atmospheric composition)
 - **Schedule Timelines with Automated Pre-Screening Triggers** (Pre-EVA clearances, critical burn screening lead-times)
@@ -27,13 +28,16 @@ The **Crew Mission Health Monitoring AI Assistant** provides astronauts and flig
 ## Current Application State & Key Features
 
 ### 1. Hierarchical Roster Management
+
 - **Mission Management:** Define mission phases (LEO Station, Lunar Surface, Mars Transit), operational status, comm delay, and duration.
 - **Crew Units:** Group crew members into operational units assigned to a specific mission (`Crew belongs to Mission`).
 - **Crew Members (Astronauts):** Individual astronaut profiles with roles (Commander, Flight Engineer, Science Specialist, Medical Officer), callsigns, and personalized baseline vitals (`Many CrewMembers belong to a Crew`).
 - **Context Inheritance:** Astronauts automatically inherit mission and ECLSS environmental parameters through their crew assignment.
 
 ### 2. Multi-Tab Mission Creation & Environmental Profiling
+
 A guided 5-tab mission initialization wizard:
+
 - **Tab 1: Space Environment:** Capture coordinates, ambient temperature ranges ($-180^\circ\text{C}$ to $+120^\circ\text{C}$), thermal gradients, micrometeoroid flux, regolith dust hazard index, radiation baseline ($mSv/\text{day}$), and fractional gravity ($0.0g$, $0.166g$, $0.376g$).
 - **Tab 2: Mission Duration Normalizer:** Stores duration as total integer hours in the database while providing reactive bidirectional conversion to human-friendly `days` and `hours`.
 - **Tab 3: Mission Tasks (Objectives):** Ordered operational milestones with role assignment, priority, duration, and execution status.
@@ -41,22 +45,26 @@ A guided 5-tab mission initialization wizard:
 - **Tab 5: ECLSS Configuration:** Cabin pressure ($kPa$), oxygen fraction ($O_2\%$), $CO_2$ partial pressure ($ppCO_2$), temperature, humidity, and closed-loop life-support descriptions.
 
 ### 3. Clinical Assessment & Scoring Engines
+
 - **Extravehicular Activity (EVA) Readiness:** Assesses pre-breathe blood pressure, heart rate, acute sleep debt, radiation dosimeter readings, joint pain, and **sinus block / ear fullness** (preventing tympanic barotrauma during suit depressurization). Outputs `READY`, `CAUTION`, or `NOT_READY`.
 - **Daily Health Assessment & SANS Detection:** Tracks daily vitals against personalized baselines. Specifically detects **Spaceflight Associated Neuro-ocular Syndrome (SANS)** symptom clustering (visual blurring combined with cephalic fluid shift / head fullness).
 - **Fatigue Readiness & Psychomotor Vigilance:** Calculates sleep debt, restfulness, and subjective fatigue, integrated with an in-browser **Reaction Time Tester** benchmarked against a 250 ms psychomotor vigilance standard.
 
 ### 4. Risk Alerting & Targeted Notifications
+
 - Real-time evaluation of submitted vitals against NASA Human Research Program (HRP) hazard categories.
 - Severity classification: `NOMINAL`, `ADVISORY`, `ELEVATED`, `CRITICAL`.
 - Generates unread astronaut notifications, dashboard alert banners, and triggers spoken voice warnings.
 
 ### 5. Siri-Like Conversational Voice AI Assistant
+
 - **Hands-Free Voice I/O:** In-browser Speech-to-Text (STT) and Text-to-Speech (TTS) via the HTML5 Web Speech API, with full text fallback.
 - **NASA HRP Clinical Grounding:** Answers questions on spaceflight radiation, microgravity fluid shifts, isolation, and habitat toxins.
-- **Intent Routing & Navigation:** Responds conversationally to status checks (*"Am I cleared for EVA?"*, *"Check my vitals"*) and dispatches UI navigation tool actions.
+- **Intent Routing & Navigation:** Responds conversationally to status checks (_"Am I cleared for EVA?"_, _"Check my vitals"_) and dispatches UI navigation tool actions.
 - **Proactive Screening Prompts:** Automatically prompts astronauts when daily health checks are overdue or when upcoming mission timeline events require clinical clearance.
 
 ### 6. General Health Dashboard
+
 - Centralized mission, crew, and astronaut telemetry summary.
 - Dynamic multi-day trend charts for heart rate, blood pressure, glucose, temperature, and sleep.
 - Visual readiness status badges, active alert feeds, and timeline pre-screening alert banners.
@@ -188,38 +196,28 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## API Summary
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/healthz` | System liveness probe |
-| `GET` | `/readyz` | Database connectivity readiness probe |
-| `POST` | `/api/missions` | Create a mission (supports standard or full 5-tab profile) |
-| `GET` | `/api/missions` | List all missions |
-| `GET` | `/api/missions/{id}/profile` | Get full environmental, ECLSS, task & schedule profile |
-| `PUT` | `/api/missions/{id}/profile` | Update mission profile parameters |
-| `GET` | `/api/missions/{id}/tasks` | Get ordered mission tasks |
-| `GET` | `/api/missions/{id}/schedule-events`| Get timeline schedule events |
-| `POST`| `/api/missions/{id}/schedule-events/evaluate-screenings` | Trigger health screening checks against MET |
-| `POST` | `/api/crews` | Create an operational crew belonging to a mission |
-| `POST` | `/api/crew-members` | Create an astronaut profile belonging to a crew |
-| `GET` | `/api/missions/{id}/roster-telemetry` | Aggregated crew telemetry and alert summary |
-| `POST` | `/api/assessments` | Submit EVA, Daily, or Fatigue assessment; computes score |
-| `GET` | `/api/alerts` | Query active health alerts |
-| `POST` | `/api/assistant/chat` | Conversational voice/text dialogue endpoint |
-| `GET` | `/api/assistant/prompts` | Retrieve active proactive screening reminders |
-
----
-
-## Documentation & Scenario Ideation
-
-- [Application Overview.md](Application Overview.md) — Comprehensive technical and clinical specification formatted for upload to **Google Notebooks / NotebookLM** to ideate scenarios, generate pitch dialogues, and evaluate scientific edge cases.
-- [.docs/srs/health-monitoring.md](.docs/srs/health-monitoring.md) — Software Requirements Specification for Clinical Health Monitoring and Roster Administration.
-- [.docs/srs/mission-details.md](.docs/srs/mission-details.md) — Software Requirements Specification for Mission Profile and Environmental Management.
-- [.docs/epics/EPIC-001-health-monitoring.md](.docs/epics/EPIC-001-health-monitoring.md) — Epic specification and ticket tracking for Health Monitoring.
-- [.docs/epics/EPIC-002-mission-profile-and-environment.md](.docs/epics/EPIC-002-mission-profile-and-environment.md) — Epic specification for Mission Profiles & Operational Environment.
+| Method | Endpoint                                                 | Description                                                |
+| :----- | :------------------------------------------------------- | :--------------------------------------------------------- |
+| `GET`  | `/healthz`                                               | System liveness probe                                      |
+| `GET`  | `/readyz`                                                | Database connectivity readiness probe                      |
+| `POST` | `/api/missions`                                          | Create a mission (supports standard or full 5-tab profile) |
+| `GET`  | `/api/missions`                                          | List all missions                                          |
+| `GET`  | `/api/missions/{id}/profile`                             | Get full environmental, ECLSS, task & schedule profile     |
+| `PUT`  | `/api/missions/{id}/profile`                             | Update mission profile parameters                          |
+| `GET`  | `/api/missions/{id}/tasks`                               | Get ordered mission tasks                                  |
+| `GET`  | `/api/missions/{id}/schedule-events`                     | Get timeline schedule events                               |
+| `POST` | `/api/missions/{id}/schedule-events/evaluate-screenings` | Trigger health screening checks against MET                |
+| `POST` | `/api/crews`                                             | Create an operational crew belonging to a mission          |
+| `POST` | `/api/crew-members`                                      | Create an astronaut profile belonging to a crew            |
+| `GET`  | `/api/missions/{id}/roster-telemetry`                    | Aggregated crew telemetry and alert summary                |
+| `POST` | `/api/assessments`                                       | Submit EVA, Daily, or Fatigue assessment; computes score   |
+| `GET`  | `/api/alerts`                                            | Query active health alerts                                 |
+| `POST` | `/api/assistant/chat`                                    | Conversational voice/text dialogue endpoint                |
+| `GET`  | `/api/assistant/prompts`                                 | Retrieve active proactive screening reminders              |
 
 ---
 
 ## Compliance & Disclaimer
 
 - Grounded in NASA Human Research Program (HRP) literature, Human Research Roadmap (HRR), and Canadian Space Agency (CSA) operational medicine frameworks.
-- **Hackathon Prototype Notice:** *This software is an operational prototype built for the 2026 NASA Space Apps Challenge. It provides clinical decision-support simulations and does not serve as a certified medical diagnostic device.*
+- **Hackathon Prototype Notice:** _This software is an operational prototype built for the 2026 NASA Space Apps Challenge. It provides clinical decision-support simulations and does not serve as a certified medical diagnostic device._

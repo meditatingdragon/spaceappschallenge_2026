@@ -9,6 +9,7 @@ import {
   Brain,
   ShieldCheck
 } from "lucide-vue-next";
+import ScenarioTriggerButton from "~/components/simulation/ScenarioTriggerButton.vue";
 
 const route = useRoute();
 
@@ -65,6 +66,16 @@ const isActive = (path: string) => {
             />
             <span>{{ link.name }}</span>
           </NuxtLink>
+        </div>
+      </div>
+
+      <!-- Simulation Lab Section -->
+      <div class="space-y-1.5 pt-2 border-t border-space-border/60">
+        <h3 class="px-3 text-[11px] font-mono uppercase tracking-wider text-gray-500 font-semibold">
+          Simulation Engine
+        </h3>
+        <div class="px-1">
+          <ScenarioTriggerButton variant="sidebar" />
         </div>
       </div>
     </div>

@@ -3,6 +3,8 @@ import TelemetryHeader from "~/components/layout/TelemetryHeader.vue";
 import NavigationSidebar from "~/components/layout/NavigationSidebar.vue";
 import NotificationDrawer from "~/components/notifications/NotificationDrawer.vue";
 import VoiceAssistantWidget from "~/components/assistant/VoiceAssistantWidget.vue";
+import ActiveScenarioBanner from "~/components/simulation/ActiveScenarioBanner.vue";
+import ScenarioSelectorModal from "~/components/simulation/ScenarioSelectorModal.vue";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useDashboardStore } from "~/stores/dashboardStore";
 
@@ -23,6 +25,9 @@ onMounted(async () => {
     <!-- Top Telemetry Header -->
     <TelemetryHeader @toggle-drawer="isDrawerOpen = !isDrawerOpen" />
 
+    <!-- Active Simulation Telemetry Warning Banner -->
+    <ActiveScenarioBanner />
+
     <!-- Main Workspace -->
     <div class="flex-1 flex overflow-hidden">
       <!-- Sidebar Navigation -->
@@ -39,6 +44,9 @@ onMounted(async () => {
       :is-open="isDrawerOpen"
       @close="isDrawerOpen = false"
     />
+
+    <!-- Spaceflight Simulation Lab Modal -->
+    <ScenarioSelectorModal />
 
     <!-- Siri-like Conversational Voice Assistant -->
     <VoiceAssistantWidget />

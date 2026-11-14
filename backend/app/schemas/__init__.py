@@ -44,6 +44,12 @@ from app.schemas.assistant import (
     ProactivePromptRead,
     AssistantTurnRead,
 )
+from app.schemas.scenarios import (
+    ScenarioSummaryResponse,
+    ScenarioApplyOptions,
+    ScenarioApplyResponse,
+    ScenarioResetResponse,
+)
 
 __all__ = [
     "HealthCheckResponse",
@@ -81,5 +87,9 @@ __all__ = [
     "AssistantChatResponse",
     "ProactivePromptRead",
     "AssistantTurnRead",
+    "ScenarioSummaryResponse",
+    "ScenarioApplyOptions",
+    "ScenarioApplyResponse",
+    "ScenarioResetResponse",
 ]
 

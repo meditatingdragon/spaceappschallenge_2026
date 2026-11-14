@@ -10,10 +10,10 @@ export const useVoiceAssistant = () => {
   const isListening = ref(false);
   const isSpeaking = ref(false);
   const transcript = ref("");
-  const dialogueHistory = ref<DialogueTurn[]>([]);
+  const dialogueHistory = useState<DialogueTurn[]>("voiceAssistantDialogueHistory", () => []);
   const isSupported = ref(false);
   const proactivePrompts = ref<ProactivePrompt[]>([]);
-  const isWidgetOpen = ref(false);
+  const isWidgetOpen = useState<boolean>("voiceAssistantWidgetOpen", () => false);
 
   // Shared active astronaut & mission context across the application
   const activeCrewMemberId = useState<string>("voiceAssistantCrewMemberId", () => "");
@@ -200,6 +200,51 @@ export const useVoiceAssistant = () => {
     }
   };
 
+  const injectSimulatedTurn = (
+    turnOrTranscript: string | { transcript?: string; text?: string; tool_actions?: Record<string, any> },
+    toolActions?: Record<string, any>
+  ) => {
+    let text = "";
+    let actions = toolActions;
+    if (typeof turnOrTranscript === "string") {
+      text = turnOrTranscript;
+    } else if (turnOrTranscript && typeof turnOrTranscript === "object") {
+      text = turnOrTranscript.transcript || turnOrTranscript.text || "";
+      actions = actions || turnOrTranscript.tool_actions;
+    }
+
+    const turnId = crypto.randomUUID();
+    const simulatedTurn: DialogueTurn = {
+      id: turnId,
+      role: "ASSISTANT",
+      text,
+      timestamp: new Date().toISOString()
+    };
+
+    dialogueHistory.value.push(simulatedTurn);
+
+    // Spoken voice readout
+    speakText(text);
+
+    // Execute tool actions if navigation specified, with safe scenario route fallback
+    if (actions?.navigate) {
+      const targetRoute = actions.navigate;
+      if (targetRoute === "/eclss/telemetry") {
+        router.push("/dashboard");
+      } else if (targetRoute === "/assessments/ultrasound-guide") {
+        router.push("/assessments/eva");
+      } else if (targetRoute === "/assessments/behavioral-health") {
+        router.push("/assessments/daily");
+      } else {
+        try {
+          router.push(targetRoute);
+        } catch {
+          router.push("/dashboard");
+        }
+      }
+    }
+  };
+
   return {
     isListening,
     isSpeaking,
@@ -215,6 +260,7 @@ export const useVoiceAssistant = () => {
     speakText,
     stopSpeaking,
     sendQuery,
-    fetchPrompts
+    fetchPrompts,
+    injectSimulatedTurn
   };
 };

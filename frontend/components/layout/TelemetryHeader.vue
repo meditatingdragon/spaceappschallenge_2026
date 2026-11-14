@@ -4,6 +4,7 @@ import { useRosterStore } from "~/stores/rosterStore";
 import { useDashboardStore } from "~/stores/dashboardStore";
 import TelemetryBadge from "./TelemetryBadge.vue";
 import NotificationBell from "~/components/notifications/NotificationBell.vue";
+import ScenarioTriggerButton from "~/components/simulation/ScenarioTriggerButton.vue";
 
 const emit = defineEmits<{
   (e: "toggle-drawer"): void;
@@ -97,7 +98,10 @@ const onMissionChange = async (event: Event) => {
     </div>
 
     <!-- Right: Telemetry status, MET clock, Notification Bell -->
-    <div class="flex items-center gap-4">
+    <div class="flex items-center gap-3 sm:gap-4">
+      <!-- Simulation Lab Trigger Button -->
+      <ScenarioTriggerButton />
+
       <!-- Mission Telemetry Badge -->
       <div class="hidden sm:flex items-center gap-2">
         <span class="text-xs font-mono text-gray-400">Telemetry:</span>

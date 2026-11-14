@@ -1,0 +1,132 @@
+{
+  "metadata": {
+    "scenario_id": "SIM-BEHAVIORAL-STRESS-004",
+    "scenario_name": "Long-Duration Confinement & Behavioral Stress",
+    "description": "Extended isolation and confinement on the lunar surface causes elevated subjective stress (8/10), low mood (3/10), and sleep disruption (5.2h vs 8.0h). Readiness score drops to 68.0 (CAUTION).",
+    "mission_phase": "LUNAR_SURFACE",
+    "target_hazard": "ISOLATION_CONFINEMENT",
+    "clinical_category": "COGNITIVE_PERFORMANCE",
+    "severity": "ADVISORY",
+    "primary_astronaut": "Elena Vance",
+    "expected_score": 68.0,
+    "expected_status": "CAUTION"
+  },
+  "mission": {
+    "name": "Artemis III Polar Exploration",
+    "phase": "LUNAR_SURFACE",
+    "duration_hours": 720,
+    "comm_delay_sec": 3,
+    "status": "ACTIVE"
+  },
+  "mission_profile": {
+    "eclss_description": "Closed-loop Lunar Habitat Life Support System",
+    "cabin_nominal_pressure_kpa": 101.3,
+    "o2_percentage": 20.9,
+    "co2_partial_pressure_mmhg": 1.2,
+    "cabin_temperature_celsius": 21.5,
+    "relative_humidity_percentage": 48.0,
+    "mission_locations": ["LUNAR_SURFACE", "HABITAT_ALPHA"]
+  },
+  "space_environment": {
+    "surface_location_lat": -89.9,
+    "surface_location_lon": 0.0,
+    "surface_location_name": "Shackleton Polar Base Habitat",
+    "surface_temperature_kelvin": 210.0,
+    "temperature_gradient_k_per_hr": 4.0,
+    "micrometeoroid_flux": 0.002,
+    "dust_particulate_index": 30.0,
+    "cosmic_radiation_gcr_msv_day": 0.4,
+    "gravity_profile_g": 0.166
+  },
+  "mission_tasks": [
+    {
+      "task_id": "TASK-PSYCH-REST-004",
+      "task_name": "Supportive Psychological Rest & Private Comms Window",
+      "title": "Supportive Psychological Rest & Private Comms Window",
+      "order_index": 4,
+      "estimated_duration_hours": 1.0,
+      "assigned_role": "Pilot",
+      "assigned_roles": ["Pilot"],
+      "priority": "MEDIUM",
+      "status": "PENDING",
+      "phase": "LUNAR_SURFACE"
+    }
+  ],
+  "schedule_events": [],
+  "crew": {
+    "name": "Artemis Expedition Unit Alpha",
+    "callsign": "Valkyrie Lead",
+    "mission_type": "SURFACE_EXPLORATION"
+  },
+  "crew_members": [
+    {
+      "name": "Elena Vance",
+      "callsign": "Falcon",
+      "role": "Pilot",
+      "baselines": {
+        "resting_heart_rate": 60,
+        "blood_pressure_systolic": 115,
+        "blood_pressure_diastolic": 75,
+        "target_sleep_hours": 8.0
+      }
+    }
+  ],
+  "assessments": [
+    {
+      "crew_member_name": "Elena Vance",
+      "assessment_type": "DAILY",
+      "metrics": {
+        "resting_heart_rate": 74,
+        "blood_pressure_systolic": 126,
+        "blood_pressure_diastolic": 82,
+        "body_temperature_c": 36.7,
+        "blood_glucose_mg_dl": 90,
+        "sleep_hours": 5.2,
+        "subjective_mood_rating": 3,
+        "subjective_stress_rating": 8,
+        "symptoms": ["Anxiety", "Interpersonal Stress", "Sleep Interruption"]
+      },
+      "score": 68.0,
+      "status": "CAUTION",
+      "limiting_factors": [
+        "PERSISTENT_HIGH_STRESS",
+        "BEHAVIORAL_CONFINEMENT_DEGRADATION"
+      ],
+      "hrp_risk_tags": [
+        "ISOLATION_CONFINEMENT",
+        "COGNITIVE_PERFORMANCE"
+      ],
+      "submitted_at": "2026-11-14T72:00:00Z"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "ADVISORY",
+      "category": "ISOLATION_CONFINEMENT",
+      "message": "Behavioral Health Alert: Elevated stress rating (8/10) and low subjective mood (3/10) logged across 72 hours.",
+      "recommended_action": "Offer supportive psychological check-in. Schedule 30-minute private communication window with family/ground support and initiate blue-light circadian therapy.",
+      "acknowledged": false,
+      "crew_member_name": "Elena Vance"
+    }
+  ],
+  "notifications": [
+    {
+      "title": "BEHAVIORAL HEALTH ADVISORY: Elena Vance",
+      "body": "Elevated stress and circadian sleep disruption reported. Private communication window and relaxation protocol suggested.",
+      "channel": "IN_APP",
+      "is_read": false,
+      "crew_member_name": "Elena Vance"
+    }
+  ],
+  "assistant_turns": [
+    {
+      "role": "assistant",
+      "transcript": "Elena, I have logged your daily health submission. Your stress score has remained high over the last three logging cycles. Would you like to schedule a private comms window or initiate a guided relaxation module?",
+      "tool_actions": {
+        "navigate": "/assessments/behavioral-health",
+        "open_modal": "SupportiveCheckInModal"
+      },
+      "crew_member_name": "Elena Vance"
+    }
+  ]
+}

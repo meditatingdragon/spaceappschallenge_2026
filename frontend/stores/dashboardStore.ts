@@ -126,6 +126,17 @@ export const useDashboardStore = defineStore("dashboard", () => {
     }
   };
 
+  const setSelectedMission = (missionId: string) => {
+    selectedMissionId.value = missionId;
+  };
+
+  const fetchTelemetrySummaries = async (missionId?: string) => {
+    const targetId = missionId || selectedMissionId.value;
+    if (targetId) {
+      await loadDashboardData(targetId);
+    }
+  };
+
   return {
     selectedMissionId,
     telemetrySummaries,
@@ -136,6 +147,8 @@ export const useDashboardStore = defineStore("dashboard", () => {
     isLoading,
     error,
     loadDashboardData,
+    setSelectedMission,
+    fetchTelemetrySummaries,
     acknowledgeAlert,
     markNotificationRead
   };
