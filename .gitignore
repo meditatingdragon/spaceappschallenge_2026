@@ -1,2 +1,92 @@
+# Project Specific
 .docs
 .agents
+
+# Environment & Secrets (Secrets Boundary)
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.cert
+
+# Operating System & IDE Artifacts
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Python & Backend (FastAPI / SQLAlchemy / pytest)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.pyre/
+.pytype/
+
+# Local SQLite & Databases
+*.sqlite3
+*.sqlite
+*.db
+
+# Node & Frontend (Nuxt.js / Vue 3 / Vite)
+node_modules/
+.nuxt/
+.output/
+.nitro/
+dist/
+.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Test & Coverage Outputs
+coverage/
+.nyc_output/
+
+# Logs & Temporary Files
+*.log
+*.tmp
+*.temp
