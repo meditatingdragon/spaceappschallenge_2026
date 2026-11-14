@@ -1,0 +1,196 @@
+import type {
+  DialogueTurn,
+  AssistantChatResponse,
+  ProactivePrompt
+} from "~/types/assistant";
+
+export const useVoiceAssistant = () => {
+  const isListening = ref(false);
+  const isSpeaking = ref(false);
+  const transcript = ref("");
+  const dialogueHistory = ref<DialogueTurn[]>([]);
+  const isSupported = ref(false);
+  const proactivePrompts = ref<ProactivePrompt[]>([]);
+  const isWidgetOpen = ref(false);
+
+  const activeCrewMemberId = ref<string>("");
+  const activeMissionId = ref<string>("");
+
+  const { fetchApi } = useApiClient();
+  const router = useRouter();
+
+  let recognition: any = null;
+
+  onMounted(() => {
+    if (typeof window !== "undefined") {
+      const SpeechRecognition =
+        (window as any).SpeechRecognition ||
+        (window as any).webkitSpeechRecognition;
+
+      if (SpeechRecognition) {
+        isSupported.value = true;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = "en-US";
+
+        recognition.onresult = (event: any) => {
+          const currentTranscript = Array.from(event.results)
+            .map((res: any) => res[0].transcript)
+            .join("");
+          transcript.value = currentTranscript;
+        };
+
+        recognition.onerror = (event: any) => {
+          console.warn("Speech recognition error:", event.error);
+          isListening.value = false;
+        };
+
+        recognition.onend = () => {
+          isListening.value = false;
+          if (transcript.value.trim()) {
+            sendQuery(transcript.value.trim());
+          }
+        };
+      }
+    }
+  });
+
+  const startListening = () => {
+    if (!isSupported.value || !recognition) {
+      return;
+    }
+    try {
+      transcript.value = "";
+      isListening.value = true;
+      recognition.start();
+    } catch (err) {
+      console.warn("Could not start recognition:", err);
+      isListening.value = false;
+    }
+  };
+
+  const stopListening = () => {
+    try {
+      recognition?.stop();
+    } catch (err) {
+      // ignore
+    }
+    isListening.value = false;
+  };
+
+  const speakText = (text: string) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      utterance.onstart = () => {
+        isSpeaking.value = true;
+      };
+      utterance.onend = () => {
+        isSpeaking.value = false;
+      };
+      utterance.onerror = () => {
+        isSpeaking.value = false;
+      };
+      window.speechSynthesis.speak(utterance);
+    } catch (err) {
+      isSpeaking.value = false;
+    }
+  };
+
+  const stopSpeaking = () => {
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    isSpeaking.value = false;
+  };
+
+  const sendQuery = async (queryText: string) => {
+    if (!queryText.trim()) return;
+
+    dialogueHistory.value.push({
+      id: crypto.randomUUID(),
+      role: "USER",
+      text: queryText,
+      timestamp: new Date().toISOString()
+    });
+
+    try {
+      const payload: Record<string, any> = {
+        message: queryText
+      };
+      if (activeCrewMemberId.value) {
+        payload.crew_member_id = activeCrewMemberId.value;
+      }
+      if (activeMissionId.value) {
+        payload.mission_id = activeMissionId.value;
+      }
+
+      const res = await fetchApi<AssistantChatResponse>("/api/assistant/chat", {
+        method: "POST",
+        body: payload
+      });
+
+      dialogueHistory.value.push({
+        id: crypto.randomUUID(),
+        role: "ASSISTANT",
+        text: res.reply,
+        timestamp: res.created_at || new Date().toISOString()
+      });
+
+      speakText(res.reply);
+
+      // Execute tool actions (e.g. NAVIGATE)
+      if (res.tool_actions && Array.isArray(res.tool_actions)) {
+        for (const action of res.tool_actions) {
+          if (action.action === "NAVIGATE" && action.target) {
+            router.push(action.target);
+          }
+        }
+      }
+    } catch (err: any) {
+      const fallbackReply =
+        "Communication link degraded. Unable to reach medical assistant.";
+      dialogueHistory.value.push({
+        id: crypto.randomUUID(),
+        role: "ASSISTANT",
+        text: fallbackReply,
+        timestamp: new Date().toISOString()
+      });
+      speakText(fallbackReply);
+    }
+  };
+
+  const fetchPrompts = async (crewMemberId: string) => {
+    if (!crewMemberId) return;
+    try {
+      const prompts = await fetchApi<ProactivePrompt[]>(
+        `/api/assistant/prompts/${crewMemberId}`
+      );
+      proactivePrompts.value = prompts || [];
+    } catch (err) {
+      console.warn("Failed to fetch proactive prompts:", err);
+    }
+  };
+
+  return {
+    isListening,
+    isSpeaking,
+    transcript,
+    dialogueHistory,
+    isSupported,
+    isWidgetOpen,
+    proactivePrompts,
+    activeCrewMemberId,
+    activeMissionId,
+    startListening,
+    stopListening,
+    speakText,
+    stopSpeaking,
+    sendQuery,
+    fetchPrompts
+  };
+};

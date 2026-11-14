@@ -1,0 +1,223 @@
+<script setup lang="ts">
+import { Brain, ArrowRight, Moon, Zap, AlertCircle } from "lucide-vue-next";
+import { useRosterStore } from "~/stores/rosterStore";
+import { useAssessments } from "~/composables/useAssessments";
+import type { FatigueCheckForm } from "~/types/assessment";
+import VitalInputField from "~/components/assessment/VitalInputField.vue";
+import ReactionTimeTester from "~/components/assessment/ReactionTimeTester.vue";
+import ReadinessScoreCard from "~/components/assessment/ReadinessScoreCard.vue";
+
+const route = useRoute();
+const rosterStore = useRosterStore();
+const { submitFatigue, latestResult, isSubmitting, errorDetail } = useAssessments();
+
+const selectedMemberId = ref((route.query.crew_member_id as string) || "");
+const selectedMissionId = ref((route.query.mission_id as string) || "");
+
+const form = reactive<FatigueCheckForm>({
+  crew_member_id: "",
+  mission_id: "",
+  sleep_hours_logged: 7.0,
+  sleep_quality_rating: 8,
+  subjective_fatigue: 4,
+  reaction_time_ms: 245
+});
+
+onMounted(async () => {
+  await Promise.all([
+    rosterStore.fetchMissions(),
+    rosterStore.fetchMembers()
+  ]);
+
+  if (selectedMemberId.value) {
+    form.crew_member_id = selectedMemberId.value;
+  } else if (rosterStore.members.length > 0) {
+    form.crew_member_id = rosterStore.members[0].id;
+  }
+
+  if (selectedMissionId.value) {
+    form.mission_id = selectedMissionId.value;
+  } else if (rosterStore.missions.length > 0) {
+    form.mission_id = rosterStore.missions[0].id;
+  }
+});
+
+const currentMember = computed(() => {
+  return rosterStore.members.find((m) => m.id === form.crew_member_id);
+});
+
+const sleepDebt = computed(() => {
+  const target = currentMember.value?.baselines?.target_sleep_hours || 8;
+  const diff = target - form.sleep_hours_logged;
+  return diff > 0 ? diff.toFixed(1) : "0.0";
+});
+
+const handleSubmit = async () => {
+  if (!form.crew_member_id || !form.mission_id) {
+    alert("Please select astronaut and mission.");
+    return;
+  }
+
+  await submitFatigue({ ...form });
+};
+</script>
+
+<template>
+  <div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="pb-4 border-b border-space-border">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+          <Brain class="w-6 h-6" />
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-white">
+            Fatigue Readiness & Cognitive Performance
+          </h1>
+          <p class="text-xs font-mono text-gray-400 mt-1">
+            Circadian rest tracking, psychomotor reaction latency testing, and cumulative sleep debt analysis
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Latest Result Banner if submitted -->
+    <ReadinessScoreCard
+      v-if="latestResult && latestResult.assessment_type === 'FATIGUE'"
+      :result="latestResult"
+    />
+
+    <!-- Main Assessment Form -->
+    <div class="bg-space-surface border border-space-border rounded-2xl p-6 shadow-xl space-y-6">
+      <form class="space-y-6" @submit.prevent="handleSubmit">
+        <div v-if="errorDetail" class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-sm text-red-300">
+          {{ errorDetail }}
+        </div>
+
+        <!-- Astronaut & Mission Selectors -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-space-bg/60 border border-space-border/60">
+          <div>
+            <label class="block text-xs font-mono text-gray-300 mb-1">Evaluating Astronaut *</label>
+            <select
+              v-model="form.crew_member_id"
+              required
+              class="w-full bg-space-surface border border-space-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500 font-mono"
+            >
+              <option value="">-- Select Astronaut --</option>
+              <option
+                v-for="m in rosterStore.members"
+                :key="m.id"
+                :value="m.id"
+              >
+                {{ m.callsign }} — {{ m.name }} ({{ m.role }})
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono text-gray-300 mb-1">Mission Context *</label>
+            <select
+              v-model="form.mission_id"
+              required
+              class="w-full bg-space-surface border border-space-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500 font-mono"
+            >
+              <option value="">-- Select Mission --</option>
+              <option
+                v-for="m in rosterStore.missions"
+                :key="m.id"
+                :value="m.id"
+              >
+                {{ m.name }} ({{ m.phase }})
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Sleep Log & Debt -->
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold flex items-center gap-1.5">
+              <Moon class="w-4 h-4" />
+              1. Sleep Duration & Quality
+            </h3>
+            <div class="text-xs font-mono text-amber-400 bg-amber-950/30 px-2.5 py-1 rounded border border-amber-500/20">
+              Est. Sleep Debt: <span class="font-bold">{{ sleepDebt }} hrs</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <VitalInputField
+              v-model="form.sleep_hours_logged"
+              label="Sleep Hours Logged"
+              unit="hrs"
+              :baseline="currentMember?.baselines?.target_sleep_hours"
+              :min="0"
+              :max="24"
+              :step="0.5"
+            />
+
+            <!-- Sleep Quality Slider -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <label class="text-gray-300 font-medium">Perceived Sleep Quality (1 - 10)</label>
+                <span class="text-cyan-400 font-bold">{{ form.sleep_quality_rating }} / 10</span>
+              </div>
+              <input
+                v-model.number="form.sleep_quality_rating"
+                type="range"
+                min="1"
+                max="10"
+                class="w-full h-2 bg-space-bg rounded-lg appearance-none cursor-pointer accent-cyan-500"
+              />
+              <div class="flex justify-between text-[10px] font-mono text-gray-500">
+                <span>Fragmented / Restless</span>
+                <span>Deep / Restorative</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subjective Fatigue Rating -->
+          <div class="p-4 rounded-xl bg-space-bg/60 border border-space-border/60 space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <label class="text-gray-200 font-semibold">Subjective Fatigue & Workload Strain (1 - 10)</label>
+              <span class="text-purple-400 font-bold text-sm">{{ form.subjective_fatigue }} / 10</span>
+            </div>
+            <input
+              v-model.number="form.subjective_fatigue"
+              type="range"
+              min="1"
+              max="10"
+              class="w-full h-2 bg-space-surface rounded-lg appearance-none cursor-pointer accent-purple-500"
+            />
+            <div class="flex justify-between text-[10px] font-mono text-gray-400">
+              <span>Fully Alert (1)</span>
+              <span>Moderate Strain (5)</span>
+              <span>Exhausted / Drowsy (10)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Reaction Latency Test -->
+        <div class="pt-4 border-t border-space-border space-y-3">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold flex items-center gap-1.5">
+            <Zap class="w-4 h-4" />
+            2. Psychomotor Vigilance & Latency Assessment
+          </h3>
+          <ReactionTimeTester v-model="form.reaction_time_ms" />
+        </div>
+
+        <!-- Submit Button -->
+        <div class="pt-4 border-t border-space-border flex items-center justify-end gap-4">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm shadow-xl shadow-purple-600/20 transition-all disabled:opacity-50"
+            :disabled="isSubmitting"
+          >
+            <span>{{ isSubmitting ? "Calculating Fatigue Score..." : "Calculate Fatigue Index" }}</span>
+            <ArrowRight class="w-4 h-4" />
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>

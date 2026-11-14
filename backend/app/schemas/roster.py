@@ -1,0 +1,119 @@
+from __future__ import annotations
+from datetime import datetime
+from enum import Enum
+from typing import Optional
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class MissionStatus(str, Enum):
+    PLANNED = "PLANNED"
+    ACTIVE = "ACTIVE"
+    COMPLETED = "COMPLETED"
+
+
+class MissionPhase(str, Enum):
+    LEO_STATION = "LEO_STATION"
+    LUNAR_ORBIT = "LUNAR_ORBIT"
+    LUNAR_SURFACE = "LUNAR_SURFACE"
+    MARS_TRANSIT = "MARS_TRANSIT"
+    MARS_SURFACE = "MARS_SURFACE"
+
+
+class CrewMemberRole(str, Enum):
+    COMMANDER = "COMMANDER"
+    FLIGHT_ENGINEER = "FLIGHT_ENGINEER"
+    MISSION_SPECIALIST = "MISSION_SPECIALIST"
+    PAYLOAD_SPECIALIST = "PAYLOAD_SPECIALIST"
+
+
+class BaselinesSchema(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    resting_heart_rate: int = Field(..., ge=30, le=160)
+    blood_pressure_systolic: int = Field(..., ge=70, le=220)
+    blood_pressure_diastolic: int = Field(..., ge=40, le=140)
+    target_sleep_hours: float = Field(..., ge=4.0, le=12.0)
+
+
+# Request Models
+class MissionCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=255)
+    phase: MissionPhase
+    duration_days: int = Field(..., ge=1, le=2000)
+    comm_delay_sec: int = Field(default=0, ge=0, le=3600)
+    status: MissionStatus = MissionStatus.PLANNED
+
+
+class MissionPatch(BaseModel):
+    name: Optional[str] = Field(None, min_length=2, max_length=255)
+    phase: Optional[MissionPhase] = None
+    duration_days: Optional[int] = Field(None, ge=1, le=2000)
+    comm_delay_sec: Optional[int] = Field(None, ge=0, le=3600)
+    status: Optional[MissionStatus] = None
+
+
+class CrewCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=255)
+    callsign: str = Field(..., min_length=2, max_length=50)
+    mission_type: str = Field(..., max_length=50)
+    mission_id: Optional[UUID] = None
+
+
+class CrewMemberCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=255)
+    callsign: str = Field(..., min_length=2, max_length=50)
+    role: CrewMemberRole
+    crew_id: Optional[UUID] = None
+    baselines: BaselinesSchema
+
+
+# Response Models
+class CrewMemberRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    crew_id: Optional[UUID] = None
+    name: str
+    callsign: str
+    role: CrewMemberRole
+    baselines: BaselinesSchema
+    created_at: datetime
+
+
+class CrewRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    mission_id: Optional[UUID] = None
+    name: str
+    callsign: str
+    mission_type: str
+    created_at: datetime
+    members: list[CrewMemberRead] = []
+
+
+class MissionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    phase: MissionPhase
+    duration_days: int
+    comm_delay_sec: int
+    status: MissionStatus
+    created_at: datetime
+    crews: list[CrewRead] = []
+
+
+class AstronautTelemetrySummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    crew_member_id: UUID
+    name: str
+    callsign: str
+    role: CrewMemberRole
+    crew_name: str
+    health_status: str  # NOMINAL, ADVISORY, ELEVATED, CRITICAL
+    eva_status: str     # READY, CAUTION, NOT_READY
+    fatigue_score: float
+    latest_hr: int
+    latest_systolic_bp: int
+    latest_diastolic_bp: int
+    daily_assessment_completed: bool
+
