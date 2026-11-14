@@ -1,6 +1,6 @@
-# Space Apps Challenge 2026
+# 2026 NASA Space Apps Challenge
 
-**Challenge**: Create Health Monitoring Software for Astronauts on Space Missions
+**Challenge**: [Create Health Monitoring Software for Astronauts on Space Missions](https://www.spaceappschallenge.org/2026/challenges/health-monitoring-software/)
 
 **The Idea**: Crew Mission Health Monitoring AI Assistant
 

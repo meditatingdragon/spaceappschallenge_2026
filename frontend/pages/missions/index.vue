@@ -2,7 +2,7 @@
 import { Rocket, Plus, RefreshCw } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import MissionCard from "~/components/mission/MissionCard.vue";
-import CreateMissionModal from "~/components/mission/CreateMissionModal.vue";
+import CreateMissionWizard from "~/components/mission/CreateMissionWizard.vue";
 
 const rosterStore = useRosterStore();
 const isCreateModalOpen = ref(false);
@@ -81,8 +81,8 @@ onMounted(async () => {
       <div v-for="i in 3" :key="i" class="h-48 rounded-xl bg-space-surface/60 border border-space-border animate-pulse" />
     </div>
 
-    <!-- Create Mission Modal -->
-    <CreateMissionModal
+    <!-- Create Mission Wizard -->
+    <CreateMissionWizard
       :is-open="isCreateModalOpen"
       @close="isCreateModalOpen = false"
       @created="rosterStore.fetchMissions()"

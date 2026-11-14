@@ -10,12 +10,16 @@ import {
   UserCheck
 } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
+import { useMissionProfile } from "~/composables/useMissionProfile";
 import CrewCard from "~/components/crew/CrewCard.vue";
 import CreateCrewModal from "~/components/crew/CreateCrewModal.vue";
+import MissionProfileOverview from "~/components/mission/MissionProfileOverview.vue";
+import PreScreeningAlertBanner from "~/components/mission/PreScreeningAlertBanner.vue";
 
 const route = useRoute();
 const missionId = computed(() => route.params.id as string);
 const rosterStore = useRosterStore();
+const { profile, scheduleEvents, tasks, formattedDuration, hasProfile, fetchProfile } = useMissionProfile(missionId);
 
 const isCreateCrewModalOpen = ref(false);
 
@@ -23,7 +27,8 @@ onMounted(async () => {
   await Promise.all([
     rosterStore.fetchMissionById(missionId.value),
     rosterStore.fetchCrews(missionId.value),
-    rosterStore.fetchMembers()
+    rosterStore.fetchMembers(),
+    fetchProfile()
   ]);
 });
 
@@ -44,6 +49,12 @@ const assignedCrews = computed(() => {
       <span>/</span>
       <span class="text-gray-200">{{ mission?.name || 'Mission Detail' }}</span>
     </div>
+
+    <!-- Pre-Screening Medical Clearance Alert Banner -->
+    <PreScreeningAlertBanner
+      :mission-id="missionId"
+      :schedule-events="scheduleEvents"
+    />
 
     <!-- Mission Hero Header -->
     <div v-if="mission" class="p-6 bg-gradient-to-r from-space-surface via-space-surface to-space-surfaceLight border border-space-border rounded-2xl shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -68,7 +79,8 @@ const assignedCrews = computed(() => {
         <div class="p-3 rounded-xl bg-space-bg/80 border border-space-border/60">
           <Clock class="w-4 h-4 text-cyan-400 mx-auto mb-1" />
           <div class="text-[10px] text-gray-400">Duration</div>
-          <div class="font-bold text-white">{{ mission.duration_days }}d</div>
+          <div class="font-bold text-white">{{ formattedDuration || `${mission.duration_days}d` }}</div>
+          <div v-if="profile?.duration_hours" class="text-[9px] text-gray-500">({{ profile.duration_hours }}h total)</div>
         </div>
         <div class="p-3 rounded-xl bg-space-bg/80 border border-space-border/60">
           <Radio class="w-4 h-4 text-amber-400 mx-auto mb-1" />
@@ -82,6 +94,14 @@ const assignedCrews = computed(() => {
         </div>
       </div>
     </div>
+
+    <!-- Mission Profile Operational Overview -->
+    <MissionProfileOverview
+      :profile="profile"
+      :schedule-events="scheduleEvents"
+      :tasks="tasks"
+      :formatted-duration="formattedDuration"
+    />
 
     <!-- Assigned Crews Section -->
     <div class="space-y-4">
