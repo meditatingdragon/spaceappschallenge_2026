@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { HelpCircle } from "lucide-vue-next";
+
 const props = withDefaults(
   defineProps<{
     modelValue: number | null;
@@ -10,6 +12,7 @@ const props = withDefaults(
     step?: number;
     required?: boolean;
     helperText?: string;
+    guidanceType?: string;
   }>(),
   {
     step: 1,
@@ -19,6 +22,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: number): void;
+  (e: "openGuidance", vitalType: string): void;
 }>();
 
 const onInput = (event: Event) => {
@@ -39,9 +43,21 @@ const isOutOfRange = computed(() => {
 <template>
   <div class="space-y-1.5">
     <div class="flex items-center justify-between text-xs font-mono">
-      <label class="text-gray-300 font-medium">
-        {{ label }} <span v-if="required" class="text-cyan-400">*</span>
-      </label>
+      <div class="flex items-center gap-1.5">
+        <label class="text-gray-300 font-medium">
+          {{ label }} <span v-if="required" class="text-cyan-400">*</span>
+        </label>
+        <button
+          v-if="guidanceType"
+          type="button"
+          class="text-[10px] text-cyan-400 hover:text-cyan-300 underline font-mono flex items-center gap-0.5 ml-1 transition-colors"
+          title="Open step-by-step measurement guidance"
+          @click="emit('openGuidance', guidanceType)"
+        >
+          <HelpCircle class="w-3 h-3" />
+          <span>Guide</span>
+        </button>
+      </div>
       <span v-if="baseline !== undefined" class="text-gray-500 text-[11px]">
         Baseline: {{ baseline }} {{ unit }}
       </span>

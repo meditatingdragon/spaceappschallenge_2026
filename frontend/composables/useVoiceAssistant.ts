@@ -1,7 +1,8 @@
 import type {
   DialogueTurn,
   AssistantChatResponse,
-  ProactivePrompt
+  ProactivePrompt,
+  AssistantAction
 } from "~/types/assistant";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useDashboardStore } from "~/stores/dashboardStore";
@@ -18,6 +19,14 @@ export const useVoiceAssistant = () => {
   // Shared active astronaut & mission context across the application
   const activeCrewMemberId = useState<string>("voiceAssistantCrewMemberId", () => "");
   const activeMissionId = useState<string>("voiceAssistantMissionId", () => "");
+
+  // Hands-free Clinical Vital Coaching State (FE-016)
+  const isCoachingActive = useState<boolean>("voiceAssistantIsCoaching", () => false);
+  const coachingVitalType = useState<string | null>("voiceAssistantCoachingVitalType", () => null);
+  const coachingCurrentStep = useState<number>("voiceAssistantCoachingStep", () => 1);
+  const coachingTotalSteps = useState<number>("voiceAssistantCoachingTotalSteps", () => 1);
+  const coachingStepTitle = useState<string>("voiceAssistantCoachingStepTitle", () => "");
+  const coachingTimedSeconds = useState<number | null>("voiceAssistantCoachingTimedSeconds", () => null);
 
   const { fetchApi } = useApiClient();
   const router = useRouter();
@@ -111,6 +120,39 @@ export const useVoiceAssistant = () => {
     isSpeaking.value = false;
   };
 
+  const executeToolActions = (actions: AssistantAction[]) => {
+    if (!actions || !Array.isArray(actions)) return;
+
+    for (const action of actions) {
+      if (action.action === "NAVIGATE" && action.target) {
+        router.push(action.target);
+      } else if (action.action === "COACHING_MODE") {
+        isCoachingActive.value = true;
+        coachingVitalType.value = action.vital_type || action.payload?.vital_type || "tonometry_iop";
+        coachingCurrentStep.value = action.step_number || action.payload?.step_number || 1;
+        coachingTotalSteps.value = action.total_steps || action.payload?.total_steps || 5;
+        coachingStepTitle.value = action.step_title || action.payload?.step_title || "";
+        coachingTimedSeconds.value = action.timed_seconds ?? action.payload?.timed_seconds ?? null;
+        isWidgetOpen.value = true;
+
+        if (action.target) {
+          router.push(action.target);
+        }
+      } else if (action.action === "RECORD_VITAL") {
+        const vitalType = action.vital_type || action.payload?.vital_type;
+        const data = action.data || action.payload?.data || action.payload;
+
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("vital-recorded", {
+              detail: { vital_type: vitalType, data }
+            })
+          );
+        }
+      }
+    }
+  };
+
   const sendQuery = async (queryText: string) => {
     if (!queryText.trim()) return;
 
@@ -159,13 +201,9 @@ export const useVoiceAssistant = () => {
 
       speakText(res.reply);
 
-      // Execute tool actions (e.g. NAVIGATE)
+      // Execute tool actions (NAVIGATE, COACHING_MODE, RECORD_VITAL)
       if (res.tool_actions && Array.isArray(res.tool_actions)) {
-        for (const action of res.tool_actions) {
-          if (action.action === "NAVIGATE" && action.target) {
-            router.push(action.target);
-          }
-        }
+        executeToolActions(res.tool_actions);
       }
     } catch (err: any) {
       const fallbackReply =
@@ -198,6 +236,23 @@ export const useVoiceAssistant = () => {
     } catch (err) {
       console.warn("Failed to fetch proactive prompts:", err);
     }
+  };
+
+  const nextCoachingStep = async () => {
+    await sendQuery("next step");
+  };
+
+  const repeatCoachingStep = async () => {
+    await sendQuery("repeat step");
+  };
+
+  const exitCoaching = () => {
+    isCoachingActive.value = false;
+    coachingVitalType.value = null;
+    coachingCurrentStep.value = 1;
+    coachingTotalSteps.value = 1;
+    coachingStepTitle.value = "";
+    coachingTimedSeconds.value = null;
   };
 
   const injectSimulatedTurn = (
@@ -255,6 +310,17 @@ export const useVoiceAssistant = () => {
     proactivePrompts,
     activeCrewMemberId,
     activeMissionId,
+    // Coaching state & controls
+    isCoachingActive,
+    coachingVitalType,
+    coachingCurrentStep,
+    coachingTotalSteps,
+    coachingStepTitle,
+    coachingTimedSeconds,
+    nextCoachingStep,
+    repeatCoachingStep,
+    exitCoaching,
+    executeToolActions,
     startListening,
     stopListening,
     speakText,

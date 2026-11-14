@@ -1,11 +1,25 @@
 <script setup lang="ts">
-import { HeartPulse, CheckCircle, ArrowRight } from "lucide-vue-next";
+import { HeartPulse, CheckCircle, ArrowRight, Activity, Layers, ListChecks } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
-import type { DailyHealthForm } from "~/types/assessment";
+import type {
+  DailyHealthForm,
+  SecondaryOcularVitals,
+  SecondaryRespiratoryVitals,
+  SecondaryOrthostaticVitals,
+  SecondaryJointVitals
+} from "~/types/assessment";
 import VitalInputField from "~/components/assessment/VitalInputField.vue";
 import SymptomCheckGrid from "~/components/assessment/SymptomCheckGrid.vue";
 import ReadinessScoreCard from "~/components/assessment/ReadinessScoreCard.vue";
+import HumanBodyMapper from "~/components/assessment/HumanBodyMapper.vue";
+import MeasurementGuideModal from "~/components/assessment/MeasurementGuideModal.vue";
+
+// Protocol Panels
+import OcularProtocolPanel from "~/components/assessment/protocols/OcularProtocolPanel.vue";
+import RespiratoryProtocolPanel from "~/components/assessment/protocols/RespiratoryProtocolPanel.vue";
+import OrthostaticProtocolPanel from "~/components/assessment/protocols/OrthostaticProtocolPanel.vue";
+import JointProtocolPanel from "~/components/assessment/protocols/JointProtocolPanel.vue";
 
 const route = useRoute();
 const rosterStore = useRosterStore();
@@ -13,6 +27,18 @@ const { submitDaily, latestResult, isSubmitting, errorDetail } = useAssessments(
 
 const selectedMemberId = ref((route.query.crew_member_id as string) || "");
 const selectedMissionId = ref((route.query.mission_id as string) || "");
+
+// View Mode toggle: "map" (Anatomical Body Map) vs "grid" (Quick Checklist)
+const symptomViewMode = ref<"map" | "grid">("map");
+
+// Guidance modal state
+const isGuidanceModalOpen = ref(false);
+const selectedGuidanceVital = ref("tonometry_iop");
+
+const openGuidance = (vitalType: string) => {
+  selectedGuidanceVital.value = vitalType;
+  isGuidanceModalOpen.value = true;
+};
 
 const form = reactive<DailyHealthForm>({
   crew_member_id: "",
@@ -24,10 +50,133 @@ const form = reactive<DailyHealthForm>({
   body_temperature: 36.8,
   sleep_hours: 7.5,
   mood_score: 8,
-  symptoms: []
+  symptoms: [],
+  anatomical_regions_flagged: [],
+  ocular_vitals: {
+    iop_right_eye_mmhg: 16.0,
+    iop_left_eye_mmhg: 16.0,
+    near_acuity_logmar: 0.0,
+    amsler_grid_scotoma: false
+  },
+  respiratory_vitals: {
+    spo2_percentage: 98.0,
+    respiratory_rate_bpm: 14,
+    perfusion_index: 2.5
+  },
+  orthostatic_vitals: {
+    supine_systolic_bp: 118,
+    supine_diastolic_bp: 78,
+    supine_heart_rate: 64,
+    standing_systolic_bp: 112,
+    standing_diastolic_bp: 76,
+    standing_heart_rate: 74,
+    delta_heart_rate: 10,
+    delta_systolic_bp: 6
+  },
+  joint_vitals: {
+    joint_location: "Right Shoulder",
+    range_of_motion_percent: 100.0,
+    circumference_delta_cm: 0.0,
+    pocus_effusion_detected: false
+  }
 });
 
+// Protocol Active Flags (Dynamic Expansion)
+const isOcularProtocolActive = computed(() => {
+  return (
+    form.symptoms.includes("SANS_OCULAR_PRESSURE") ||
+    route.query.protocol === "ocular"
+  );
+});
+
+const isRespiratoryProtocolActive = computed(() => {
+  return (
+    form.symptoms.includes("RESPIRATORY_IRRITATION") ||
+    route.query.protocol === "respiratory"
+  );
+});
+
+const isOrthostaticProtocolActive = computed(() => {
+  return (
+    form.symptoms.includes("ORTHOSTATIC_DIZZINESS") ||
+    route.query.protocol === "orthostatic"
+  );
+});
+
+const isJointProtocolActive = computed(() => {
+  return (
+    form.symptoms.includes("MUSCULOSKELETAL_PAIN") ||
+    form.symptoms.includes("EVA_JOINT_TRAUMA") ||
+    route.query.protocol === "joint"
+  );
+});
+
+const hasAnySecondaryProtocol = computed(() => {
+  return (
+    isOcularProtocolActive.value ||
+    isRespiratoryProtocolActive.value ||
+    isOrthostaticProtocolActive.value ||
+    isJointProtocolActive.value
+  );
+});
+
+// Hands-free voice AI vital autofill listener (FE-016)
+const handleVitalRecordedEvent = (event: Event) => {
+  const customEvent = event as CustomEvent;
+  if (!customEvent.detail) return;
+  const { vital_type, data } = customEvent.detail;
+
+  if (vital_type === "tonometry_iop" || (data && "iop_right_eye_mmhg" in data)) {
+    if (!form.symptoms.includes("SANS_OCULAR_PRESSURE")) {
+      form.symptoms.push("SANS_OCULAR_PRESSURE");
+    }
+    if (!form.ocular_vitals) {
+      form.ocular_vitals = { iop_right_eye_mmhg: 16, iop_left_eye_mmhg: 16 };
+    }
+    if (data.iop_right_eye_mmhg !== undefined) {
+      form.ocular_vitals.iop_right_eye_mmhg = Number(data.iop_right_eye_mmhg);
+    }
+    if (data.iop_left_eye_mmhg !== undefined) {
+      form.ocular_vitals.iop_left_eye_mmhg = Number(data.iop_left_eye_mmhg);
+    }
+    if (data.near_acuity_logmar !== undefined) {
+      form.ocular_vitals.near_acuity_logmar = Number(data.near_acuity_logmar);
+    }
+  } else if (vital_type === "pulse_oximetry_spo2" || (data && "spo2_percentage" in data)) {
+    if (!form.symptoms.includes("RESPIRATORY_IRRITATION")) {
+      form.symptoms.push("RESPIRATORY_IRRITATION");
+    }
+    if (!form.respiratory_vitals) {
+      form.respiratory_vitals = { spo2_percentage: 98, respiratory_rate_bpm: 14 };
+    }
+    if (data.spo2_percentage !== undefined) {
+      form.respiratory_vitals.spo2_percentage = Number(data.spo2_percentage);
+    }
+    if (data.respiratory_rate_bpm !== undefined) {
+      form.respiratory_vitals.respiratory_rate_bpm = Number(data.respiratory_rate_bpm);
+    }
+  } else if (vital_type === "blood_pressure" || (data && ("systolic_bp" in data || "systolic" in data))) {
+    const sbp = data.systolic_bp ?? data.systolic;
+    const dbp = data.diastolic_bp ?? data.diastolic;
+    if (sbp !== undefined) form.systolic_bp = Number(sbp);
+    if (dbp !== undefined) form.diastolic_bp = Number(dbp);
+  } else if (vital_type === "heart_rate" || (data && ("heart_rate" in data || "bpm" in data))) {
+    const hr = data.heart_rate ?? data.bpm;
+    if (hr !== undefined) form.heart_rate = Number(hr);
+  } else if (vital_type === "body_temperature" || (data && ("body_temperature" in data || "temperature" in data))) {
+    const temp = data.body_temperature ?? data.temperature;
+    if (temp !== undefined) form.body_temperature = Number(temp);
+  } else if (vital_type === "blood_glucose" || (data && ("blood_glucose" in data || "glucose" in data))) {
+    const glucose = data.blood_glucose ?? data.glucose;
+    if (glucose !== undefined) form.blood_glucose = Number(glucose);
+  }
+};
+
 onMounted(async () => {
+  if (typeof window !== "undefined") {
+    window.addEventListener("vital-recorded", handleVitalRecordedEvent);
+  }
+
   await Promise.all([
     rosterStore.fetchMissions(),
     rosterStore.fetchMembers()
@@ -46,6 +195,12 @@ onMounted(async () => {
   }
 });
 
+onUnmounted(() => {
+  if (typeof window !== "undefined") {
+    window.removeEventListener("vital-recorded", handleVitalRecordedEvent);
+  }
+});
+
 const currentMember = computed(() => {
   return rosterStore.members.find((m) => m.id === form.crew_member_id);
 });
@@ -56,7 +211,35 @@ const handleSubmit = async () => {
     return;
   }
 
-  await submitDaily({ ...form });
+  // Package payload with active secondary protocols
+  const payload: DailyHealthForm = {
+    crew_member_id: form.crew_member_id,
+    mission_id: form.mission_id,
+    systolic_bp: form.systolic_bp,
+    diastolic_bp: form.diastolic_bp,
+    heart_rate: form.heart_rate,
+    blood_glucose: form.blood_glucose,
+    body_temperature: form.body_temperature,
+    sleep_hours: form.sleep_hours,
+    mood_score: form.mood_score,
+    symptoms: [...form.symptoms],
+    anatomical_regions_flagged: [...(form.anatomical_regions_flagged || [])]
+  };
+
+  if (isOcularProtocolActive.value && form.ocular_vitals) {
+    payload.ocular_vitals = { ...form.ocular_vitals };
+  }
+  if (isRespiratoryProtocolActive.value && form.respiratory_vitals) {
+    payload.respiratory_vitals = { ...form.respiratory_vitals };
+  }
+  if (isOrthostaticProtocolActive.value && form.orthostatic_vitals) {
+    payload.orthostatic_vitals = { ...form.orthostatic_vitals };
+  }
+  if (isJointProtocolActive.value && form.joint_vitals) {
+    payload.joint_vitals = { ...form.joint_vitals };
+  }
+
+  await submitDaily(payload);
 };
 </script>
 
@@ -73,7 +256,7 @@ const handleSubmit = async () => {
             Daily Health Assessment
           </h1>
           <p class="text-xs font-mono text-gray-400 mt-1">
-            24-hour physiological telemetry, circadian logs, and spaceflight symptom screening
+            24-hour physiological telemetry, circadian logs, and guided spaceflight clinical protocols
           </p>
         </div>
       </div>
@@ -131,35 +314,47 @@ const handleSubmit = async () => {
           </div>
         </div>
 
-        <!-- Vitals Input Grid -->
+        <!-- Baseline Vitals Input Grid with Guidance Action Links -->
         <div class="space-y-3">
-          <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
-            1. Physiological Telemetry
-          </h3>
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
+              1. Physiological Telemetry
+            </h3>
+            <span class="text-[11px] font-mono text-gray-400">
+              Click <span class="text-cyan-400 underline">Guide</span> for microgravity measurement instructions
+            </span>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <VitalInputField
               v-model="form.heart_rate"
               label="Resting Heart Rate"
               unit="bpm"
+              guidance-type="heart_rate"
               :baseline="currentMember?.baselines?.resting_heart_rate"
               :min="40"
               :max="180"
+              @open-guidance="openGuidance"
             />
             <VitalInputField
               v-model="form.systolic_bp"
               label="Blood Pressure (Systolic)"
               unit="mmHg"
+              guidance-type="blood_pressure"
               :baseline="currentMember?.baselines?.blood_pressure_systolic"
               :min="70"
               :max="220"
+              @open-guidance="openGuidance"
             />
             <VitalInputField
               v-model="form.diastolic_bp"
               label="Blood Pressure (Diastolic)"
               unit="mmHg"
+              guidance-type="blood_pressure"
               :baseline="currentMember?.baselines?.blood_pressure_diastolic"
               :min="40"
               :max="140"
+              @open-guidance="openGuidance"
             />
           </div>
 
@@ -168,18 +363,22 @@ const handleSubmit = async () => {
               v-model="form.body_temperature"
               label="Core Body Temperature"
               unit="°C"
+              guidance-type="body_temperature"
               :min="35"
               :max="42"
               :step="0.1"
               helper-text="Ear / temporal sensor"
+              @open-guidance="openGuidance"
             />
             <VitalInputField
               v-model="form.blood_glucose"
               label="Fasting Blood Glucose"
               unit="mg/dL"
+              guidance-type="blood_glucose"
               :min="50"
               :max="300"
               helper-text="Capillary glucometer"
+              @open-guidance="openGuidance"
             />
           </div>
         </div>
@@ -220,12 +419,108 @@ const handleSubmit = async () => {
           </div>
         </div>
 
-        <!-- Symptoms Checklist -->
-        <div class="pt-4 border-t border-space-border">
-          <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold mb-3">
-            3. Microgravity Symptom Review
-          </h3>
-          <SymptomCheckGrid v-model="form.symptoms" />
+        <!-- Section 3: Interactive Anatomical Body Map & Symptoms Review -->
+        <div class="space-y-3 pt-4 border-t border-space-border">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
+              3. Microgravity Anatomical & Symptom Review
+            </h3>
+
+            <!-- View Switcher (Body Map vs Checklist) -->
+            <div class="flex items-center rounded-lg bg-space-bg p-0.5 border border-space-border">
+              <button
+                type="button"
+                class="px-2.5 py-1 text-xs font-mono rounded-md flex items-center gap-1.5 transition-all"
+                :class="
+                  symptomViewMode === 'map'
+                    ? 'bg-cyan-600 text-white font-semibold shadow'
+                    : 'text-gray-400 hover:text-gray-200'
+                "
+                @click="symptomViewMode = 'map'"
+              >
+                <Layers class="w-3.5 h-3.5" />
+                <span>Anatomical Body Map</span>
+              </button>
+
+              <button
+                type="button"
+                class="px-2.5 py-1 text-xs font-mono rounded-md flex items-center gap-1.5 transition-all"
+                :class="
+                  symptomViewMode === 'grid'
+                    ? 'bg-cyan-600 text-white font-semibold shadow'
+                    : 'text-gray-400 hover:text-gray-200'
+                "
+                @click="symptomViewMode = 'grid'"
+              >
+                <ListChecks class="w-3.5 h-3.5" />
+                <span>Quick Checklist</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Body Map View -->
+          <HumanBodyMapper
+            v-if="symptomViewMode === 'map'"
+            v-model="form.symptoms"
+            :flagged-regions="form.anatomical_regions_flagged"
+          />
+
+          <!-- Quick Checklist View -->
+          <SymptomCheckGrid
+            v-else
+            v-model="form.symptoms"
+          />
+        </div>
+
+        <!-- Section 4: Dynamic Secondary Vital Protocols (Reactive Expansion Area) -->
+        <div v-if="hasAnySecondaryProtocol" class="space-y-4 pt-4 border-t border-space-border">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <Activity class="w-4 h-4 text-cyan-400" />
+              <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
+                4. Triggered Secondary Clinical Protocols
+              </h3>
+            </div>
+            <span class="text-[11px] font-mono text-amber-300">
+              Triggered by active symptom indicators or query parameters
+            </span>
+          </div>
+
+          <!-- Ocular / SANS Panel -->
+          <Transition name="fade">
+            <OcularProtocolPanel
+              v-if="isOcularProtocolActive"
+              v-model="form.ocular_vitals"
+              @open-guidance="openGuidance"
+            />
+          </Transition>
+
+          <!-- Respiratory Protocol Panel -->
+          <Transition name="fade">
+            <RespiratoryProtocolPanel
+              v-if="isRespiratoryProtocolActive"
+              v-model="form.respiratory_vitals"
+              @open-guidance="openGuidance"
+            />
+          </Transition>
+
+          <!-- Orthostatic Stand Test Panel -->
+          <Transition name="fade">
+            <OrthostaticProtocolPanel
+              v-if="isOrthostaticProtocolActive"
+              v-model="form.orthostatic_vitals"
+              @open-guidance="openGuidance"
+            />
+          </Transition>
+
+          <!-- Joint Protocol Panel -->
+          <Transition name="fade">
+            <JointProtocolPanel
+              v-if="isJointProtocolActive"
+              v-model="form.joint_vitals"
+              @open-guidance="openGuidance"
+            />
+          </Transition>
         </div>
 
         <!-- Submit Button -->
@@ -241,5 +536,25 @@ const handleSubmit = async () => {
         </div>
       </form>
     </div>
+
+    <!-- Procedural Guidance Modal (FE-015) -->
+    <MeasurementGuideModal
+      :is-open="isGuidanceModalOpen"
+      :vital-type="selectedGuidanceVital"
+      @close="isGuidanceModalOpen = false"
+      @complete="isGuidanceModalOpen = false"
+    />
   </div>
 </template>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+</style>

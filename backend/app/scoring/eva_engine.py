@@ -1,9 +1,9 @@
 from __future__ import annotations
-from app.schemas.assessment import EVACheckInput, ReadinessStatus
+from app.schemas.assessment import EVACheckInput, EVACheckInputEnhanced, ReadinessStatus
 
 
 def evaluate_eva_readiness(
-    data: EVACheckInput,
+    data: EVACheckInput | EVACheckInputEnhanced,
 ) -> tuple[float, ReadinessStatus, list[str], list[str]]:
     score = 100.0
     limiting_factors: list[str] = []
@@ -54,13 +54,42 @@ def evaluate_eva_readiness(
         )
         hrp_tags.append("RADIATION")
 
+    # Secondary Joint Vitals
+    joint_not_ready = False
+    if hasattr(data, "joint_vitals") and data.joint_vitals:
+        jv = data.joint_vitals
+        if jv.range_of_motion_percent < 70.0 or jv.pocus_effusion_detected:
+            score -= 30.0
+            limiting_factors.append("Joint effusion / restricted mobility contraindicates suit operations")
+            hrp_tags.append("ALTERED_GRAVITY")
+            joint_not_ready = True
+
+    # Secondary Respiratory Vitals
+    respiratory_not_ready = False
+    if hasattr(data, "respiratory_vitals") and data.respiratory_vitals:
+        rv = data.respiratory_vitals
+        if rv.spo2_percentage < 95.0:
+            score -= 25.0
+            limiting_factors.append(f"Sub-optimal pre-breathe SpO2 ({rv.spo2_percentage}%)")
+            hrp_tags.append("HOSTILE_ENVIRONMENT")
+            if rv.spo2_percentage < 92.0:
+                respiratory_not_ready = True
+
+    score = max(0.0, round(score, 1))
+
     # Final status assignment
-    if data.ear_fullness_sinus_block or data.sleep_last_24h < 5.0 or score < 60.0:
+    if (
+        data.ear_fullness_sinus_block
+        or data.sleep_last_24h < 5.0
+        or score < 60.0
+        or joint_not_ready
+        or respiratory_not_ready
+    ):
         status = ReadinessStatus.NOT_READY
-    elif score >= 85.0 and data.sleep_last_24h >= 6.0 and not data.joint_musculoskeletal_pain:
+    elif score >= 85.0 and data.sleep_last_24h >= 6.0 and not data.joint_musculoskeletal_pain and not joint_not_ready:
         status = ReadinessStatus.READY
     else:
         status = ReadinessStatus.CAUTION
 
-    return max(0.0, score), status, limiting_factors, sorted(list(set(hrp_tags)))
+    return score, status, limiting_factors, sorted(list(set(hrp_tags)))
 

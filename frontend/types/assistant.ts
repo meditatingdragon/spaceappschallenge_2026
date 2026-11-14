@@ -6,8 +6,14 @@ export interface DialogueTurn {
 }
 
 export interface AssistantAction {
-  action: "NAVIGATE" | "LOG_METRIC" | "TRIGGER_CHECK";
-  target: string;
+  action: "NAVIGATE" | "LOG_METRIC" | "TRIGGER_CHECK" | "COACHING_MODE" | "RECORD_VITAL";
+  target?: string;
+  vital_type?: string;
+  step_number?: number;
+  total_steps?: number;
+  step_title?: string;
+  timed_seconds?: number | null;
+  data?: Record<string, any>;
   payload?: Record<string, any>;
 }
 

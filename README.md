@@ -217,6 +217,20 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
+## Documentation & Specifications
+
+- [Application Overview.md](Application Overview.md) — Comprehensive technical and clinical specification formatted for upload to **Google Notebooks / NotebookLM** to ideate scenarios, generate pitch dialogues, and evaluate scientific edge cases.
+- [.docs/srs/health-monitoring.md](.docs/srs/health-monitoring.md) — Software Requirements Specification for Clinical Health Monitoring and Roster Administration.
+- [.docs/srs/mission-details.md](.docs/srs/mission-details.md) — Software Requirements Specification for Mission Profile and Environmental Management.
+- [.docs/srs/seed-profiles-and-scenarios.md](.docs/srs/seed-profiles-and-scenarios.md) — Specification for Spaceflight Simulation Seed Profiles & Database Seeding.
+- [.docs/srs/health-assessment-improvements.md](.docs/srs/health-assessment-improvements.md) — Specification for Health Assessment Improvements & Guided Vitals Collection.
+- [.docs/epics/EPIC-001-health-monitoring.md](.docs/epics/EPIC-001-health-monitoring.md) — Epic specification and ticket tracking for Health Monitoring.
+- [.docs/epics/EPIC-002-mission-profile-and-environment.md](.docs/epics/EPIC-002-mission-profile-and-environment.md) — Epic specification for Mission Profiles & Operational Environment.
+- [.docs/epics/EPIC-003-seed-profiles-and-scenarios.md](.docs/epics/EPIC-003-seed-profiles-and-scenarios.md) — Epic specification for Spaceflight Simulation Seed Profiles & Operational Scenarios.
+- [.docs/epics/EPIC-004-health-assessment-improvements.md](.docs/epics/EPIC-004-health-assessment-improvements.md) — Epic specification for Health Assessment Improvements & Guided Vitals Collection.
+
+---
+
 ## Compliance & Disclaimer
 
 - Grounded in NASA Human Research Program (HRP) literature, Human Research Roadmap (HRR), and Canadian Space Agency (CSA) operational medicine frameworks.

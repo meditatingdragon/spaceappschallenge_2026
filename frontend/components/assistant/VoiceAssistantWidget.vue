@@ -8,7 +8,11 @@ import {
   Volume2,
   VolumeX,
   Keyboard,
-  Compass
+  Compass,
+  Activity,
+  RotateCcw,
+  ChevronRight,
+  LogOut
 } from "lucide-vue-next";
 import { useVoiceAssistant } from "~/composables/useVoiceAssistant";
 import { useRosterStore } from "~/stores/rosterStore";
@@ -24,6 +28,15 @@ const {
   transcript,
   dialogueHistory,
   isSupported,
+  isCoachingActive,
+  coachingVitalType,
+  coachingCurrentStep,
+  coachingTotalSteps,
+  coachingStepTitle,
+  coachingTimedSeconds,
+  nextCoachingStep,
+  repeatCoachingStep,
+  exitCoaching,
   startListening,
   stopListening,
   speakText,
@@ -34,7 +47,7 @@ const {
 const rosterStore = useRosterStore();
 const dashboardStore = useDashboardStore();
 
-const isOpen = ref(false);
+const isOpen = voiceAssistant.isWidgetOpen;
 const inputQuery = ref("");
 const transcriptContainer = ref<HTMLDivElement | null>(null);
 
@@ -70,7 +83,7 @@ const quickChips = [
   "Am I cleared for tomorrow's EVA?",
   "Log my daily vitals",
   "Check my fatigue readiness index",
-  "Explain Spaceflight Associated Neuro-ocular Syndrome (SANS)"
+  "Guide me through IOP tonometry"
 ];
 
 const toggleListening = () => {
@@ -149,7 +162,7 @@ onMounted(() => {
     <!-- Assistant Modal / Sliding Panel -->
     <div
       v-if="isOpen"
-      class="fixed bottom-24 right-6 z-40 w-full max-w-md bg-space-surface border border-cyan-500/40 rounded-2xl shadow-2xl shadow-cyan-950/80 backdrop-blur-xl flex flex-col max-h-[620px] transition-all overflow-hidden"
+      class="fixed bottom-24 right-6 z-40 w-full max-w-md bg-space-surface border border-cyan-500/40 rounded-2xl shadow-2xl shadow-cyan-950/80 backdrop-blur-xl flex flex-col max-h-[640px] transition-all overflow-hidden"
     >
       <!-- Assistant Header -->
       <div class="p-4 bg-gradient-to-r from-space-surfaceLight to-space-surface border-b border-space-border flex items-center justify-between">
@@ -188,6 +201,30 @@ onMounted(() => {
         </div>
       </div>
 
+      <!-- Clinical Vital Coaching Banner (FE-016) -->
+      <div
+        v-if="isCoachingActive"
+        class="px-4 py-2 bg-emerald-950/40 border-b border-emerald-500/40 space-y-1"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span class="text-xs font-mono font-bold text-emerald-300 uppercase tracking-wide">
+              Clinical Coaching Mode
+            </span>
+          </div>
+          <span class="text-[10px] font-mono font-bold text-emerald-300 bg-emerald-900/60 px-2 py-0.5 rounded border border-emerald-500/30">
+            Step {{ coachingCurrentStep }} of {{ coachingTotalSteps }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-mono text-gray-300">
+          <span class="truncate max-w-[220px] text-cyan-300 font-medium">
+            {{ coachingStepTitle || "Listening for measurements..." }}
+          </span>
+          <span class="text-[10px] text-gray-400 italic">Say "Next" or readings</span>
+        </div>
+      </div>
+
       <!-- Waveform Visualizer -->
       <div class="py-2 bg-space-bg/60 border-b border-space-border/50">
         <AudioWaveformVisualizer
@@ -200,6 +237,9 @@ onMounted(() => {
           </span>
           <span v-else-if="isSpeaking" class="text-emerald-400 font-semibold">
             Synthesizing clinical response...
+          </span>
+          <span v-else-if="isCoachingActive" class="text-emerald-300 font-semibold">
+            Hands-free coaching active • Speak your readings aloud
           </span>
           <span v-else>
             Tap microphone or type query below (Ctrl+Space)
@@ -249,8 +289,47 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Quick Action Chips -->
-      <div class="px-3 py-2 bg-space-surface/80 border-t border-space-border flex gap-1.5 overflow-x-auto text-nowrap scrollbar-none">
+      <!-- Coaching Quick Action Strip if Coaching Active -->
+      <div
+        v-if="isCoachingActive"
+        class="px-3 py-2 bg-emerald-950/30 border-t border-emerald-500/30 flex items-center justify-between gap-2"
+      >
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="px-2.5 py-1 text-[11px] font-mono rounded-lg bg-emerald-900/40 hover:bg-emerald-800/40 text-emerald-200 border border-emerald-500/40 flex items-center gap-1 transition-colors"
+            @click="nextCoachingStep"
+          >
+            <span>Next Step</span>
+            <ChevronRight class="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            class="px-2.5 py-1 text-[11px] font-mono rounded-lg bg-space-surface hover:bg-space-surfaceLight text-gray-300 border border-space-border flex items-center gap-1 transition-colors"
+            @click="repeatCoachingStep"
+          >
+            <RotateCcw class="w-3 h-3" />
+            <span>Repeat</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="px-2 py-1 text-[11px] font-mono text-gray-400 hover:text-red-300 flex items-center gap-1 transition-colors"
+          title="Exit Coaching Mode"
+          @click="exitCoaching"
+        >
+          <LogOut class="w-3 h-3" />
+          <span>Exit</span>
+        </button>
+      </div>
+
+      <!-- Generic Quick Action Chips (When not in coaching mode) -->
+      <div
+        v-else
+        class="px-3 py-2 bg-space-surface/80 border-t border-space-border flex gap-1.5 overflow-x-auto text-nowrap scrollbar-none"
+      >
         <button
           v-for="(chip, idx) in quickChips"
           :key="idx"

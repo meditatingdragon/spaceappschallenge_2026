@@ -8,7 +8,9 @@ from app.schemas.assessment import (
     AssessmentResponse,
     AssessmentSummary,
     DailyHealthInput,
+    DailyHealthInputEnhanced,
     EVACheckInput,
+    EVACheckInputEnhanced,
     FatigueCheckInput,
 )
 from app.services.assessment_service import (

@@ -10,6 +10,7 @@ from app.api import (
     assistant_router,
     crew_members_router,
     crews_router,
+    guidance_router,
     health_router,
     missions_router,
     notifications_router,
@@ -42,6 +43,7 @@ app.include_router(health_router)
 app.include_router(missions_router)
 app.include_router(crews_router)
 app.include_router(crew_members_router)
+app.include_router(guidance_router)
 app.include_router(assessments_router)
 app.include_router(alerts_router)
 app.include_router(notifications_router)

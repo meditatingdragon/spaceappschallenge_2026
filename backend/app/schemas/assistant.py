@@ -15,11 +15,13 @@ class ActionType(str, Enum):
     NAVIGATE = "NAVIGATE"
     LOG_METRIC = "LOG_METRIC"
     TRIGGER_CHECK = "TRIGGER_CHECK"
+    COACHING_MODE = "COACHING_MODE"
+    RECORD_VITAL = "RECORD_VITAL"
 
 
 class ToolAction(BaseModel):
     action: ActionType
-    target: str
+    target: str = Field(default="")
     payload: Optional[Dict[str, Any]] = None
 
 

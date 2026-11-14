@@ -21,6 +21,37 @@ class ReadinessStatus(str, Enum):
     CRITICAL = "CRITICAL"
 
 
+class SecondaryOcularVitals(BaseModel):
+    iop_right_eye_mmhg: float = Field(..., ge=5.0, le=50.0, description="Right eye IOP in mmHg")
+    iop_left_eye_mmhg: float = Field(..., ge=5.0, le=50.0, description="Left eye IOP in mmHg")
+    near_acuity_logmar: Optional[float] = Field(default=0.0, description="Near visual acuity score")
+    amsler_grid_scotoma: bool = Field(default=False, description="Scotoma/distortion on Amsler grid")
+
+
+class SecondaryRespiratoryVitals(BaseModel):
+    spo2_percentage: float = Field(..., ge=70.0, le=100.0, description="Blood oxygen saturation %")
+    respiratory_rate_bpm: int = Field(..., ge=6, le=45, description="Breaths per minute")
+    perfusion_index: Optional[float] = Field(default=None, ge=0.0, le=20.0, description="Perfusion index %")
+
+
+class SecondaryOrthostaticVitals(BaseModel):
+    supine_systolic_bp: int = Field(..., ge=70, le=220)
+    supine_diastolic_bp: int = Field(..., ge=40, le=140)
+    supine_heart_rate: int = Field(..., ge=35, le=180)
+    standing_systolic_bp: int = Field(..., ge=70, le=220)
+    standing_diastolic_bp: int = Field(..., ge=40, le=140)
+    standing_heart_rate: int = Field(..., ge=35, le=220)
+    delta_heart_rate: Optional[int] = Field(default=None)
+    delta_systolic_bp: Optional[int] = Field(default=None)
+
+
+class SecondaryJointVitals(BaseModel):
+    joint_location: str = Field(..., description="Anatomical joint location")
+    range_of_motion_percent: float = Field(..., ge=0.0, le=100.0, description="Flexion/extension percentage")
+    circumference_delta_cm: float = Field(default=0.0, ge=0.0, description="Circumference swelling delta in cm")
+    pocus_effusion_detected: bool = Field(default=False, description="Point-of-care ultrasound effusion detection")
+
+
 class EVACheckInput(BaseModel):
     crew_member_id: UUID
     mission_id: UUID
@@ -32,6 +63,11 @@ class EVACheckInput(BaseModel):
     recent_radiation_msv: float = Field(default=0.0, ge=0.0)
     joint_musculoskeletal_pain: bool = False
     ear_fullness_sinus_block: bool = False
+    joint_vitals: Optional[SecondaryJointVitals] = None
+    respiratory_vitals: Optional[SecondaryRespiratoryVitals] = None
+
+
+EVACheckInputEnhanced = EVACheckInput
 
 
 class DailyHealthInput(BaseModel):
@@ -44,7 +80,17 @@ class DailyHealthInput(BaseModel):
     body_temperature: float = Field(..., ge=34.0, le=42.0)
     sleep_hours: float = Field(..., ge=0.0, le=24.0)
     mood_score: int = Field(..., ge=1, le=10)
-    symptoms: List[str] = []
+    symptoms: List[str] = Field(default_factory=list)
+    anatomical_regions_flagged: List[str] = Field(default_factory=list)
+
+    # Optional dynamic secondary protocols
+    ocular_vitals: Optional[SecondaryOcularVitals] = None
+    respiratory_vitals: Optional[SecondaryRespiratoryVitals] = None
+    orthostatic_vitals: Optional[SecondaryOrthostaticVitals] = None
+    joint_vitals: Optional[SecondaryJointVitals] = None
+
+
+DailyHealthInputEnhanced = DailyHealthInput
 
 
 class FatigueCheckInput(BaseModel):

@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ShieldCheck, AlertTriangle, ArrowRight, ShieldAlert } from "lucide-vue-next";
+import { ShieldCheck, AlertTriangle, ArrowRight, ShieldAlert, Activity } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
 import type { EVACheckForm } from "~/types/assessment";
 import VitalInputField from "~/components/assessment/VitalInputField.vue";
 import ReadinessScoreCard from "~/components/assessment/ReadinessScoreCard.vue";
+import MeasurementGuideModal from "~/components/assessment/MeasurementGuideModal.vue";
+import JointProtocolPanel from "~/components/assessment/protocols/JointProtocolPanel.vue";
+import RespiratoryProtocolPanel from "~/components/assessment/protocols/RespiratoryProtocolPanel.vue";
 
 const route = useRoute();
 const rosterStore = useRosterStore();
@@ -12,6 +15,15 @@ const { submitEVA, latestResult, isSubmitting, errorDetail } = useAssessments();
 
 const selectedMemberId = ref((route.query.crew_member_id as string) || "");
 const selectedMissionId = ref((route.query.mission_id as string) || "");
+
+// Guidance modal state
+const isGuidanceModalOpen = ref(false);
+const selectedGuidanceVital = ref("joint_ultrasound_rom");
+
+const openGuidance = (vitalType: string) => {
+  selectedGuidanceVital.value = vitalType;
+  isGuidanceModalOpen.value = true;
+};
 
 const form = reactive<EVACheckForm>({
   crew_member_id: "",
@@ -23,7 +35,26 @@ const form = reactive<EVACheckForm>({
   sleep_last_48h: 15.5,
   recent_radiation_msv: 0.12,
   joint_musculoskeletal_pain: false,
-  ear_fullness_sinus_block: false
+  ear_fullness_sinus_block: false,
+  joint_vitals: {
+    joint_location: "Right Shoulder",
+    range_of_motion_percent: 100.0,
+    circumference_delta_cm: 0.0,
+    pocus_effusion_detected: false
+  },
+  respiratory_vitals: {
+    spo2_percentage: 98.0,
+    respiratory_rate_bpm: 14,
+    perfusion_index: 2.5
+  }
+});
+
+const isJointProtocolActive = computed(() => {
+  return form.joint_musculoskeletal_pain || route.query.protocol === "joint";
+});
+
+const isRespiratoryProtocolActive = computed(() => {
+  return route.query.protocol === "respiratory";
 });
 
 onMounted(async () => {
@@ -55,7 +86,27 @@ const handleSubmit = async () => {
     return;
   }
 
-  await submitEVA({ ...form });
+  const payload: EVACheckForm = {
+    crew_member_id: form.crew_member_id,
+    mission_id: form.mission_id,
+    systolic_bp: form.systolic_bp,
+    diastolic_bp: form.diastolic_bp,
+    heart_rate: form.heart_rate,
+    sleep_last_24h: form.sleep_last_24h,
+    sleep_last_48h: form.sleep_last_48h,
+    recent_radiation_msv: form.recent_radiation_msv,
+    joint_musculoskeletal_pain: form.joint_musculoskeletal_pain,
+    ear_fullness_sinus_block: form.ear_fullness_sinus_block
+  };
+
+  if (isJointProtocolActive.value && form.joint_vitals) {
+    payload.joint_vitals = { ...form.joint_vitals };
+  }
+  if (isRespiratoryProtocolActive.value && form.respiratory_vitals) {
+    payload.respiratory_vitals = { ...form.respiratory_vitals };
+  }
+
+  await submitEVA(payload);
 };
 </script>
 
@@ -132,33 +183,45 @@ const handleSubmit = async () => {
 
         <!-- Pre-Breathe Vitals -->
         <div class="space-y-3">
-          <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
-            1. Pre-Breathe & Cardiovascular Vitals
-          </h3>
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
+              1. Pre-Breathe & Cardiovascular Vitals
+            </h3>
+            <span class="text-[11px] font-mono text-gray-400">
+              Click <span class="text-cyan-400 underline">Guide</span> for measurement technique
+            </span>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <VitalInputField
               v-model="form.heart_rate"
               label="Pre-EVA Heart Rate"
               unit="bpm"
+              guidance-type="heart_rate"
               :baseline="currentMember?.baselines?.resting_heart_rate"
               :min="40"
               :max="160"
+              @open-guidance="openGuidance"
             />
             <VitalInputField
               v-model="form.systolic_bp"
               label="Pre-Breathe Systolic BP"
               unit="mmHg"
+              guidance-type="blood_pressure"
               :baseline="currentMember?.baselines?.blood_pressure_systolic"
               :min="80"
               :max="180"
+              @open-guidance="openGuidance"
             />
             <VitalInputField
               v-model="form.diastolic_bp"
               label="Pre-Breathe Diastolic BP"
               unit="mmHg"
+              guidance-type="blood_pressure"
               :baseline="currentMember?.baselines?.blood_pressure_diastolic"
               :min="50"
               :max="120"
+              @open-guidance="openGuidance"
             />
           </div>
         </div>
@@ -257,10 +320,34 @@ const handleSubmit = async () => {
                 />
               </div>
               <div v-if="form.joint_musculoskeletal_pain" class="mt-2 text-xs text-amber-300 flex items-center gap-1.5 font-mono">
-                <AlertTriangle class="w-3.5 h-3.5" /> Mobility caution: require glove heater check & tether check
+                <AlertTriangle class="w-3.5 h-3.5" /> Mobility caution: uncollapses Joint Ultrasound & ROM protocol
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Section 4: Secondary Protocol Expansions in EVA view -->
+        <div v-if="isJointProtocolActive || isRespiratoryProtocolActive" class="space-y-4 pt-4 border-t border-space-border">
+          <div class="flex items-center gap-2">
+            <Activity class="w-4 h-4 text-emerald-400" />
+            <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">
+              4. EVA Targeted Clinical Protocols
+            </h3>
+          </div>
+
+          <!-- Joint Protocol Panel -->
+          <JointProtocolPanel
+            v-if="isJointProtocolActive"
+            v-model="form.joint_vitals"
+            @open-guidance="openGuidance"
+          />
+
+          <!-- Respiratory Protocol Panel -->
+          <RespiratoryProtocolPanel
+            v-if="isRespiratoryProtocolActive"
+            v-model="form.respiratory_vitals"
+            @open-guidance="openGuidance"
+          />
         </div>
 
         <!-- Submit Button -->
@@ -276,5 +363,13 @@ const handleSubmit = async () => {
         </div>
       </form>
     </div>
+
+    <!-- Procedural Guidance Modal -->
+    <MeasurementGuideModal
+      :is-open="isGuidanceModalOpen"
+      :vital-type="selectedGuidanceVital"
+      @close="isGuidanceModalOpen = false"
+      @complete="isGuidanceModalOpen = false"
+    />
   </div>
 </template>
