@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { setActivePinia, createPinia } from "pinia";
 
 describe("useAssessments", () => {
   beforeEach(() => {
+    setActivePinia(createPinia());
     vi.restoreAllMocks();
   });
 
@@ -75,5 +77,76 @@ describe("useAssessments", () => {
 
     expect(res.score).toBe(82);
     expect(latestResult.value?.assessment_type).toBe("FATIGUE");
+  });
+
+  it("fetches telemetry preset from API endpoint", async () => {
+    const mockPresetResponse = {
+      crew_member_id: "cm-001",
+      crew_member_name: "Commander Shepard",
+      preset_vitals: {
+        heart_rate: 62,
+        systolic_bp: 118,
+        diastolic_bp: 76,
+        body_temperature: 36.6,
+        blood_glucose: 90,
+        sleep_hours: 8.5,
+        mood_score: 9
+      },
+      source: "ACTIVE_TELEMETRY"
+    };
+
+    (globalThis as any).useApiClient = () => ({
+      fetchApi: vi.fn().mockResolvedValue(mockPresetResponse),
+      baseURL: "http://localhost:8000"
+    });
+
+    const { useAssessments } = await import("~/composables/useAssessments");
+    const { fetchTelemetryPreset } = useAssessments();
+
+    const preset = await fetchTelemetryPreset("cm-001");
+    expect(preset).toEqual(mockPresetResponse.preset_vitals);
+  });
+
+  it("gracefully falls back to local roster baselines when API call fails", async () => {
+    (globalThis as any).useApiClient = () => ({
+      fetchApi: vi.fn().mockRejectedValue(new Error("Network Error")),
+      baseURL: "http://localhost:8000"
+    });
+
+    const { useRosterStore } = await import("~/stores/rosterStore");
+    const rosterStore = useRosterStore();
+    rosterStore.members = [
+      {
+        id: "cm-002",
+        name: "Dr. Ryan Stone",
+        callsign: "Stone",
+        role: "Mission Specialist",
+        crew_id: "c-001",
+        baselines: {
+          resting_heart_rate: 58,
+          blood_pressure_systolic: 110,
+          blood_pressure_diastolic: 72,
+          target_sleep_hours: 7.5
+        }
+      } as any
+    ];
+
+    const { useAssessments } = await import("~/composables/useAssessments");
+    const { fetchTelemetryPreset } = useAssessments();
+
+    const preset = await fetchTelemetryPreset("cm-002");
+    expect(preset).not.toBeNull();
+    expect(preset?.heart_rate).toBe(58);
+    expect(preset?.systolic_bp).toBe(110);
+    expect(preset?.diastolic_bp).toBe(72);
+    expect(preset?.sleep_hours).toBe(7.5);
+  });
+
+  it("returns null if crewMemberId is empty", async () => {
+    const { useAssessments } = await import("~/composables/useAssessments");
+    const { fetchTelemetryPreset } = useAssessments();
+
+    const preset = await fetchTelemetryPreset("");
+    expect(preset).toBeNull();
   });
 });

@@ -14,6 +14,8 @@ from app.schemas.roster import (
     CrewMemberCreate,
     AstronautTelemetrySummary,
     CrewMemberRole,
+    PresetVitals,
+    TelemetryPresetResponse,
 )
 
 
@@ -228,4 +230,85 @@ async def get_mission_roster_telemetry(
             )
 
     return summaries
+
+
+async def get_crew_member_telemetry_preset(
+    db: AsyncSession,
+    crew_member_id: UUID,
+    mode: str = "baseline",
+) -> TelemetryPresetResponse:
+    member = await get_crew_member_by_id(db, crew_member_id)
+
+    baselines = member.baselines if isinstance(member.baselines, dict) else {}
+
+    # Nominal spaceflight defaults: HR 65, Systolic 120, Diastolic 80, Temp 36.8, Glucose 95, Sleep 8.0, Mood 8
+    hr = baselines.get("resting_heart_rate")
+    hr_val = int(hr) if hr is not None else 65
+
+    sys_bp = baselines.get("blood_pressure_systolic")
+    sys_val = int(sys_bp) if sys_bp is not None else 120
+
+    dia_bp = baselines.get("blood_pressure_diastolic")
+    dia_val = int(dia_bp) if dia_bp is not None else 80
+
+    temp = baselines.get("body_temperature")
+    temp_val = float(temp) if temp is not None else 36.8
+
+    glucose = baselines.get("blood_glucose")
+    glucose_val = int(glucose) if glucose is not None else 95
+
+    sleep = baselines.get("target_sleep_hours")
+    sleep_val = float(sleep) if sleep is not None else 8.0
+
+    mood = baselines.get("mood_score")
+    mood_val = int(mood) if mood is not None else 8
+
+    if mode == "latest_nominal":
+        stmt = (
+            select(HealthAssessment)
+            .where(
+                HealthAssessment.crew_member_id == crew_member_id,
+                HealthAssessment.assessment_type == "DAILY",
+                HealthAssessment.status.in_(["NOMINAL", "READY"]),
+            )
+            .order_by(HealthAssessment.submitted_at.desc())
+            .limit(1)
+        )
+        res = await db.execute(stmt)
+        latest_daily = res.scalar_one_or_none()
+        if latest_daily and latest_daily.metrics:
+            m = latest_daily.metrics
+            preset = PresetVitals(
+                heart_rate=int(m.get("heart_rate", hr_val)),
+                systolic_bp=int(m.get("systolic_bp", sys_val)),
+                diastolic_bp=int(m.get("diastolic_bp", dia_val)),
+                body_temperature=float(m.get("body_temperature", temp_val)),
+                blood_glucose=int(m.get("blood_glucose", glucose_val)),
+                sleep_hours=float(m.get("sleep_hours", sleep_val)),
+                mood_score=int(m.get("mood_score", mood_val)),
+            )
+            return TelemetryPresetResponse(
+                crew_member_id=str(member.id),
+                crew_member_name=member.name,
+                preset_vitals=preset,
+                source="LATEST_NOMINAL_TELEMETRY",
+            )
+
+    preset = PresetVitals(
+        heart_rate=hr_val,
+        systolic_bp=sys_val,
+        diastolic_bp=dia_val,
+        body_temperature=temp_val,
+        blood_glucose=glucose_val,
+        sleep_hours=sleep_val,
+        mood_score=mood_val,
+    )
+
+    return TelemetryPresetResponse(
+        crew_member_id=str(member.id),
+        crew_member_name=member.name,
+        preset_vitals=preset,
+        source="ASTRONAUT_BASELINE_TELEMETRY",
+    )
+
 

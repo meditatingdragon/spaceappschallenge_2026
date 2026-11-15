@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShieldCheck, AlertTriangle, ArrowRight, ShieldAlert, Activity } from "lucide-vue-next";
+import { ShieldCheck, AlertTriangle, ArrowRight, ShieldAlert, Activity, BookOpen } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
 import type { EVACheckForm } from "~/types/assessment";
@@ -183,13 +183,24 @@ const handleSubmit = async () => {
 
         <!-- Pre-Breathe Vitals -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
               1. Pre-Breathe & Cardiovascular Vitals
             </h3>
-            <span class="text-[11px] font-mono text-gray-400">
-              Click <span class="text-cyan-400 underline">Guide</span> for measurement technique
-            </span>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-mono text-gray-400 hidden sm:inline">
+                Click any <strong class="text-cyan-300">[How to Measure]</strong> or open:
+              </span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-500/50 text-xs font-mono transition-colors shadow-sm cursor-pointer"
+                title="Open Joint Ultrasound Guide"
+                @click="openGuidance('joint_ultrasound_rom')"
+              >
+                <BookOpen class="w-3.5 h-3.5 text-cyan-400" />
+                <span>Ultrasound ROM Guide</span>
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">

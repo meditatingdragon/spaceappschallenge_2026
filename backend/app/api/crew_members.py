@@ -4,11 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
-from app.schemas.roster import CrewMemberCreate, CrewMemberRead
+from app.schemas.roster import CrewMemberCreate, CrewMemberRead, TelemetryPresetResponse
 from app.services.roster_service import (
     assign_member_to_crew,
     create_crew_member,
     get_crew_member_by_id,
+    get_crew_member_telemetry_preset,
     list_crew_members,
 )
 
@@ -37,6 +38,21 @@ async def api_get_crew_member(
     db: AsyncSession = Depends(get_db),
 ) -> CrewMemberRead:
     return await get_crew_member_by_id(db, member_id)
+
+
+@router.get(
+    "/{crew_member_id}/telemetry-preset",
+    response_model=TelemetryPresetResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get astronaut baseline telemetry preset for daily assessments",
+)
+async def api_get_crew_member_telemetry_preset(
+    crew_member_id: UUID,
+    mode: str = Query("baseline", description="Preset mode: baseline or latest_nominal"),
+    db: AsyncSession = Depends(get_db),
+) -> TelemetryPresetResponse:
+    return await get_crew_member_telemetry_preset(db, crew_member_id, mode=mode)
+
 
 
 @router.put("/{member_id}/crew/{crew_id}", response_model=CrewMemberRead, status_code=status.HTTP_200_OK)

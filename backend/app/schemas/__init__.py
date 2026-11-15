@@ -17,6 +17,8 @@ from app.schemas.roster import (
     CrewMemberCreate,
     CrewMemberRead,
     AstronautTelemetrySummary,
+    PresetVitals,
+    TelemetryPresetResponse,
 )
 from app.schemas.assessment import (
     AssessmentType,
@@ -67,6 +69,8 @@ __all__ = [
     "CrewMemberCreate",
     "CrewMemberRead",
     "AstronautTelemetrySummary",
+    "PresetVitals",
+    "TelemetryPresetResponse",
     "AssessmentType",
     "ReadinessStatus",
     "EVACheckInput",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HeartPulse, CheckCircle, ArrowRight, Activity, Layers, ListChecks } from "lucide-vue-next";
+import { HeartPulse, CheckCircle, ArrowRight, Activity, Layers, ListChecks, BookOpen, Zap } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
 import type {
@@ -10,6 +10,7 @@ import type {
   SecondaryJointVitals
 } from "~/types/assessment";
 import VitalInputField from "~/components/assessment/VitalInputField.vue";
+import PairedBloodPressureField from "~/components/assessment/PairedBloodPressureField.vue";
 import SymptomCheckGrid from "~/components/assessment/SymptomCheckGrid.vue";
 import ReadinessScoreCard from "~/components/assessment/ReadinessScoreCard.vue";
 import HumanBodyMapper from "~/components/assessment/HumanBodyMapper.vue";
@@ -23,10 +24,43 @@ import JointProtocolPanel from "~/components/assessment/protocols/JointProtocolP
 
 const route = useRoute();
 const rosterStore = useRosterStore();
-const { submitDaily, latestResult, isSubmitting, errorDetail } = useAssessments();
+const { submitDaily, fetchTelemetryPreset, latestResult, isSubmitting, errorDetail } = useAssessments();
 
 const selectedMemberId = ref((route.query.crew_member_id as string) || "");
 const selectedMissionId = ref((route.query.mission_id as string) || "");
+
+// Pre-fill nominal baselines state
+const isPrefilling = ref(false);
+const prefillSuccess = ref(false);
+
+const handlePrefillBaselines = async () => {
+  if (!form.crew_member_id) {
+    alert("Please select astronaut first.");
+    return;
+  }
+  isPrefilling.value = true;
+  try {
+    const preset = await fetchTelemetryPreset(form.crew_member_id);
+    if (preset) {
+      form.heart_rate = preset.heart_rate;
+      form.systolic_bp = preset.systolic_bp;
+      form.diastolic_bp = preset.diastolic_bp;
+      form.body_temperature = preset.body_temperature;
+      form.blood_glucose = preset.blood_glucose;
+      form.sleep_hours = preset.sleep_hours;
+      form.mood_score = preset.mood_score;
+
+      prefillSuccess.value = true;
+      setTimeout(() => {
+        prefillSuccess.value = false;
+      }, 3000);
+    }
+  } catch (err) {
+    console.error("Failed to pre-fill nominal baselines", err);
+  } finally {
+    isPrefilling.value = false;
+  }
+};
 
 // View Mode toggle: "map" (Anatomical Body Map) vs "grid" (Quick Checklist)
 const symptomViewMode = ref<"map" | "grid">("map");
@@ -316,16 +350,32 @@ const handleSubmit = async () => {
 
         <!-- Baseline Vitals Input Grid with Guidance Action Links -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">
               1. Physiological Telemetry
             </h3>
-            <span class="text-[11px] font-mono text-gray-400">
-              Click <span class="text-cyan-400 underline">Guide</span> for microgravity measurement instructions
-            </span>
+            <div class="flex items-center gap-2">
+              <span
+                v-if="prefillSuccess"
+                class="text-[11px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-500/40 px-2 py-0.5 rounded animate-pulse"
+              >
+                Nominal Baselines Synced
+              </span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-500/50 hover:border-cyan-400 text-xs font-mono transition-colors shadow-sm cursor-pointer disabled:opacity-50"
+                :disabled="isPrefilling || !form.crew_member_id"
+                title="Pre-fill form with astronaut nominal baselines"
+                @click="handlePrefillBaselines"
+              >
+                <Zap class="w-3.5 h-3.5 text-cyan-400" />
+                <span>{{ isPrefilling ? "Syncing..." : "⚡ Pre-fill Nominal Baselines" }}</span>
+              </button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 1. Resting Heart Rate -->
             <VitalInputField
               v-model="form.heart_rate"
               label="Resting Heart Rate"
@@ -334,34 +384,24 @@ const handleSubmit = async () => {
               :baseline="currentMember?.baselines?.resting_heart_rate"
               :min="40"
               :max="180"
+              helper-text="Optical bio-harness"
               @open-guidance="openGuidance"
             />
-            <VitalInputField
-              v-model="form.systolic_bp"
-              label="Blood Pressure (Systolic)"
-              unit="mmHg"
-              guidance-type="blood_pressure"
-              :baseline="currentMember?.baselines?.blood_pressure_systolic"
-              :min="70"
-              :max="220"
-              @open-guidance="openGuidance"
-            />
-            <VitalInputField
-              v-model="form.diastolic_bp"
-              label="Blood Pressure (Diastolic)"
-              unit="mmHg"
-              guidance-type="blood_pressure"
-              :baseline="currentMember?.baselines?.blood_pressure_diastolic"
-              :min="40"
-              :max="140"
-              @open-guidance="openGuidance"
-            />
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <!-- 2. Paired Blood Pressure -->
+            <PairedBloodPressureField
+              v-model:systolic-value="form.systolic_bp"
+              v-model:diastolic-value="form.diastolic_bp"
+              :baseline-systolic="currentMember?.baselines?.blood_pressure_systolic"
+              :baseline-diastolic="currentMember?.baselines?.blood_pressure_diastolic"
+              helper-text="Brachial arterial cuff"
+              @open-guidance="openGuidance"
+            />
+
+            <!-- 3. Core Body Temperature -->
             <VitalInputField
               v-model="form.body_temperature"
-              label="Core Body Temperature"
+              label="Core Body Temp"
               unit="°C"
               guidance-type="body_temperature"
               :min="35"
@@ -370,9 +410,11 @@ const handleSubmit = async () => {
               helper-text="Ear / temporal sensor"
               @open-guidance="openGuidance"
             />
+
+            <!-- 4. Fasting Blood Glucose -->
             <VitalInputField
               v-model="form.blood_glucose"
-              label="Fasting Blood Glucose"
+              label="Fasting Glucose"
               unit="mg/dL"
               guidance-type="blood_glucose"
               :min="50"

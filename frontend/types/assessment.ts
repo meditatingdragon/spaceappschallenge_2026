@@ -42,6 +42,23 @@ export interface MeasurementGuidanceStep {
   microgravity_technique: string;
 }
 
+export interface PresetVitals {
+  heart_rate: number;
+  systolic_bp: number;
+  diastolic_bp: number;
+  body_temperature: number;
+  blood_glucose: number;
+  sleep_hours: number;
+  mood_score: number;
+}
+
+export interface TelemetryPresetResponse {
+  crew_member_id: string;
+  crew_member_name: string;
+  preset_vitals: PresetVitals;
+  source: string;
+}
+
 export interface VitalGuidanceResponse {
   vital_type: string;
   display_title: string;

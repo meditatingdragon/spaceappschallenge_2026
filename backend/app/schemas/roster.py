@@ -126,3 +126,22 @@ class AstronautTelemetrySummary(BaseModel):
     latest_diastolic_bp: int
     daily_assessment_completed: bool
 
+
+class PresetVitals(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    heart_rate: int = Field(65, ge=30, le=180, description="Resting heart rate in bpm")
+    systolic_bp: int = Field(120, ge=70, le=220, description="Systolic blood pressure in mmHg")
+    diastolic_bp: int = Field(80, ge=40, le=140, description="Diastolic blood pressure in mmHg")
+    body_temperature: float = Field(36.8, ge=35.0, le=42.0, description="Core body temperature in °C")
+    blood_glucose: int = Field(95, ge=50, le=300, description="Fasting blood glucose in mg/dL")
+    sleep_hours: float = Field(8.0, ge=4.0, le=12.0, description="Target sleep duration in hours")
+    mood_score: int = Field(8, ge=1, le=10, description="Nominal mood score out of 10")
+
+
+class TelemetryPresetResponse(BaseModel):
+    crew_member_id: str
+    crew_member_name: str
+    preset_vitals: PresetVitals
+    source: str = "ASTRONAUT_BASELINE_TELEMETRY"
+
+
