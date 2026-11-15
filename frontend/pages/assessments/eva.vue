@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ShieldCheck, AlertTriangle, ArrowRight, ShieldAlert, Activity, BookOpen } from "lucide-vue-next";
+import { ShieldCheck, AlertTriangle, ArrowRight, ShieldAlert, Activity, BookOpen, Mic, MicOff } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
+import { useVoiceAssistant } from "~/composables/useVoiceAssistant";
 import type { EVACheckForm } from "~/types/assessment";
 import VitalInputField from "~/components/assessment/VitalInputField.vue";
 import ReadinessScoreCard from "~/components/assessment/ReadinessScoreCard.vue";
@@ -12,6 +13,7 @@ import RespiratoryProtocolPanel from "~/components/assessment/protocols/Respirat
 const route = useRoute();
 const rosterStore = useRosterStore();
 const { submitEVA, latestResult, isSubmitting, errorDetail } = useAssessments();
+const { isListening, toggleDictation, activeCrewMemberId, activeMissionId } = useVoiceAssistant();
 
 const selectedMemberId = ref((route.query.crew_member_id as string) || "");
 const selectedMissionId = ref((route.query.mission_id as string) || "");
@@ -49,6 +51,115 @@ const form = reactive<EVACheckForm>({
   }
 });
 
+watch(
+  () => form.crew_member_id,
+  (newId) => {
+    if (newId) activeCrewMemberId.value = newId;
+  },
+  { immediate: true }
+);
+
+watch(
+  () => form.mission_id,
+  (newId) => {
+    if (newId) activeMissionId.value = newId;
+  },
+  { immediate: true }
+);
+
+const highlightedFields = ref<Record<string, boolean>>({});
+
+const triggerHighlight = (fieldName: string) => {
+  highlightedFields.value[fieldName] = true;
+  setTimeout(() => {
+    highlightedFields.value[fieldName] = false;
+  }, 2000);
+};
+
+const handleEVABatchRecorded = (event: Event) => {
+  const customEvent = event as CustomEvent;
+  const data = customEvent.detail;
+  if (!data) return;
+
+  if (data.heart_rate !== undefined && data.heart_rate !== null) {
+    form.heart_rate = Number(data.heart_rate);
+    triggerHighlight("heart_rate");
+  }
+  if (data.systolic_bp !== undefined && data.systolic_bp !== null) {
+    form.systolic_bp = Number(data.systolic_bp);
+    triggerHighlight("systolic_bp");
+    triggerHighlight("blood_pressure");
+  }
+  if (data.diastolic_bp !== undefined && data.diastolic_bp !== null) {
+    form.diastolic_bp = Number(data.diastolic_bp);
+    triggerHighlight("diastolic_bp");
+    triggerHighlight("blood_pressure");
+  }
+  if (data.sleep_last_24h !== undefined && data.sleep_last_24h !== null) {
+    form.sleep_last_24h = Number(data.sleep_last_24h);
+    triggerHighlight("sleep_last_24h");
+  }
+  if (data.sleep_last_48h !== undefined && data.sleep_last_48h !== null) {
+    form.sleep_last_48h = Number(data.sleep_last_48h);
+    triggerHighlight("sleep_last_48h");
+  }
+  if (data.recent_radiation_msv !== undefined && data.recent_radiation_msv !== null) {
+    form.recent_radiation_msv = Number(data.recent_radiation_msv);
+    triggerHighlight("recent_radiation_msv");
+  }
+  if (data.ear_fullness_sinus_block !== undefined && data.ear_fullness_sinus_block !== null) {
+    form.ear_fullness_sinus_block = Boolean(data.ear_fullness_sinus_block);
+    triggerHighlight("ear_fullness_sinus_block");
+  }
+  if (data.joint_musculoskeletal_pain !== undefined && data.joint_musculoskeletal_pain !== null) {
+    form.joint_musculoskeletal_pain = Boolean(data.joint_musculoskeletal_pain);
+    triggerHighlight("joint_musculoskeletal_pain");
+  }
+
+  // Secondary clinical vitals if present in batch payload
+  if (
+    data.joint_location ||
+    data.range_of_motion_percent !== undefined ||
+    data.circumference_delta_cm !== undefined ||
+    data.pocus_effusion_detected !== undefined
+  ) {
+    if (!form.joint_vitals) {
+      form.joint_vitals = {
+        joint_location: "Right Shoulder",
+        range_of_motion_percent: 100.0,
+        circumference_delta_cm: 0.0,
+        pocus_effusion_detected: false
+      };
+    }
+    if (data.joint_location !== undefined) form.joint_vitals.joint_location = String(data.joint_location);
+    if (data.range_of_motion_percent !== undefined) form.joint_vitals.range_of_motion_percent = Number(data.range_of_motion_percent);
+    if (data.circumference_delta_cm !== undefined) form.joint_vitals.circumference_delta_cm = Number(data.circumference_delta_cm);
+    if (data.pocus_effusion_detected !== undefined) form.joint_vitals.pocus_effusion_detected = Boolean(data.pocus_effusion_detected);
+  }
+  if (
+    data.spo2_percentage !== undefined ||
+    data.respiratory_rate_bpm !== undefined ||
+    data.perfusion_index !== undefined
+  ) {
+    if (!form.respiratory_vitals) {
+      form.respiratory_vitals = {
+        spo2_percentage: 98.0,
+        respiratory_rate_bpm: 14,
+        perfusion_index: 2.5
+      };
+    }
+    if (data.spo2_percentage !== undefined) form.respiratory_vitals.spo2_percentage = Number(data.spo2_percentage);
+    if (data.respiratory_rate_bpm !== undefined) form.respiratory_vitals.respiratory_rate_bpm = Number(data.respiratory_rate_bpm);
+    if (data.perfusion_index !== undefined) form.respiratory_vitals.perfusion_index = Number(data.perfusion_index);
+  }
+};
+
+const handleVoiceSubmitEVA = () => {
+  if (!isSubmitting.value) {
+    handleSubmit();
+  }
+};
+
 const isJointProtocolActive = computed(() => {
   return form.joint_musculoskeletal_pain || route.query.protocol === "joint";
 });
@@ -58,6 +169,11 @@ const isRespiratoryProtocolActive = computed(() => {
 });
 
 onMounted(async () => {
+  if (typeof window !== "undefined") {
+    window.addEventListener("eva-vitals-batch-recorded", handleEVABatchRecorded);
+    window.addEventListener("submit-eva-requested", handleVoiceSubmitEVA);
+  }
+
   await Promise.all([
     rosterStore.fetchMissions(),
     rosterStore.fetchMembers()
@@ -73,6 +189,13 @@ onMounted(async () => {
     form.mission_id = selectedMissionId.value;
   } else if (rosterStore.missions.length > 0) {
     form.mission_id = rosterStore.missions[0].id;
+  }
+});
+
+onUnmounted(() => {
+  if (typeof window !== "undefined") {
+    window.removeEventListener("eva-vitals-batch-recorded", handleEVABatchRecorded);
+    window.removeEventListener("submit-eva-requested", handleVoiceSubmitEVA);
   }
 });
 
@@ -188,6 +311,22 @@ const handleSubmit = async () => {
               1. Pre-Breathe & Cardiovascular Vitals
             </h3>
             <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono transition-all shadow-sm cursor-pointer"
+                :class="
+                  isListening
+                    ? 'bg-red-950/80 border-red-500/80 text-red-200 animate-pulse'
+                    : 'bg-cyan-950/80 hover:bg-cyan-900 border-cyan-500/50 text-cyan-300'
+                "
+                title="Toggle in-page voice EVA telemetry dictation"
+                @click="toggleDictation"
+              >
+                <Mic v-if="!isListening" class="w-3.5 h-3.5 text-cyan-400" />
+                <MicOff v-else class="w-3.5 h-3.5 text-red-400" />
+                <span>{{ isListening ? "Listening... (Speak Now)" : "🎙 Voice Dictation" }}</span>
+              </button>
+
               <span class="text-[11px] font-mono text-gray-400 hidden sm:inline">
                 Click any <strong class="text-cyan-300">[How to Measure]</strong> or open:
               </span>
@@ -204,36 +343,57 @@ const handleSubmit = async () => {
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <VitalInputField
-              v-model="form.heart_rate"
-              label="Pre-EVA Heart Rate"
-              unit="bpm"
-              guidance-type="heart_rate"
-              :baseline="currentMember?.baselines?.resting_heart_rate"
-              :min="40"
-              :max="160"
-              @open-guidance="openGuidance"
-            />
-            <VitalInputField
-              v-model="form.systolic_bp"
-              label="Pre-Breathe Systolic BP"
-              unit="mmHg"
-              guidance-type="blood_pressure"
-              :baseline="currentMember?.baselines?.blood_pressure_systolic"
-              :min="80"
-              :max="180"
-              @open-guidance="openGuidance"
-            />
-            <VitalInputField
-              v-model="form.diastolic_bp"
-              label="Pre-Breathe Diastolic BP"
-              unit="mmHg"
-              guidance-type="blood_pressure"
-              :baseline="currentMember?.baselines?.blood_pressure_diastolic"
-              :min="50"
-              :max="120"
-              @open-guidance="openGuidance"
-            />
+            <div
+              class="rounded-xl p-1 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['heart_rate']
+              }"
+            >
+              <VitalInputField
+                v-model="form.heart_rate"
+                label="Pre-EVA Heart Rate"
+                unit="bpm"
+                guidance-type="heart_rate"
+                :baseline="currentMember?.baselines?.resting_heart_rate"
+                :min="40"
+                :max="160"
+                @open-guidance="openGuidance"
+              />
+            </div>
+            <div
+              class="rounded-xl p-1 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['systolic_bp'] || highlightedFields['blood_pressure']
+              }"
+            >
+              <VitalInputField
+                v-model="form.systolic_bp"
+                label="Pre-Breathe Systolic BP"
+                unit="mmHg"
+                guidance-type="blood_pressure"
+                :baseline="currentMember?.baselines?.blood_pressure_systolic"
+                :min="80"
+                :max="180"
+                @open-guidance="openGuidance"
+              />
+            </div>
+            <div
+              class="rounded-xl p-1 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['diastolic_bp'] || highlightedFields['blood_pressure']
+              }"
+            >
+              <VitalInputField
+                v-model="form.diastolic_bp"
+                label="Pre-Breathe Diastolic BP"
+                unit="mmHg"
+                guidance-type="blood_pressure"
+                :baseline="currentMember?.baselines?.blood_pressure_diastolic"
+                :min="50"
+                :max="120"
+                @open-guidance="openGuidance"
+              />
+            </div>
           </div>
         </div>
 
@@ -243,33 +403,54 @@ const handleSubmit = async () => {
             2. Sleep Fatigue & Environmental Dosimetry
           </h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <VitalInputField
-              v-model="form.sleep_last_24h"
-              label="Sleep (Last 24 Hours)"
-              unit="hrs"
-              :min="0"
-              :max="24"
-              :step="0.5"
-              helper-text="Min 6.5h required for clearance"
-            />
-            <VitalInputField
-              v-model="form.sleep_last_48h"
-              label="Sleep (Last 48 Hours)"
-              unit="hrs"
-              :min="0"
-              :max="48"
-              :step="0.5"
-              helper-text="Cumulative circadian rest"
-            />
-            <VitalInputField
-              v-model="form.recent_radiation_msv"
-              label="Dosimeter Reading"
-              unit="mSv"
-              :min="0"
-              :max="50"
-              :step="0.01"
-              helper-text="Suit dosimeter accumulation"
-            />
+            <div
+              class="rounded-xl p-1 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['sleep_last_24h']
+              }"
+            >
+              <VitalInputField
+                v-model="form.sleep_last_24h"
+                label="Sleep (Last 24 Hours)"
+                unit="hrs"
+                :min="0"
+                :max="24"
+                :step="0.5"
+                helper-text="Min 6.5h required for clearance"
+              />
+            </div>
+            <div
+              class="rounded-xl p-1 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['sleep_last_48h']
+              }"
+            >
+              <VitalInputField
+                v-model="form.sleep_last_48h"
+                label="Sleep (Last 48 Hours)"
+                unit="hrs"
+                :min="0"
+                :max="48"
+                :step="0.5"
+                helper-text="Cumulative circadian rest"
+              />
+            </div>
+            <div
+              class="rounded-xl p-1 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['recent_radiation_msv']
+              }"
+            >
+              <VitalInputField
+                v-model="form.recent_radiation_msv"
+                label="Dosimeter Reading"
+                unit="mSv"
+                :min="0"
+                :max="50"
+                :step="0.01"
+                helper-text="Suit dosimeter accumulation"
+              />
+            </div>
           </div>
         </div>
 
@@ -282,11 +463,14 @@ const handleSubmit = async () => {
             <!-- Sinus / Ear Equalization -->
             <div
               class="p-4 rounded-xl border transition-all cursor-pointer"
-              :class="
+              :class="[
                 form.ear_fullness_sinus_block
                   ? 'bg-red-950/20 border-red-500/50 text-red-200'
-                  : 'bg-space-bg border-space-border text-gray-300'
-              "
+                  : 'bg-space-bg border-space-border text-gray-300',
+                highlightedFields['ear_fullness_sinus_block']
+                  ? 'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10'
+                  : ''
+              ]"
               @click="form.ear_fullness_sinus_block = !form.ear_fullness_sinus_block"
             >
               <div class="flex items-start justify-between">
@@ -310,11 +494,14 @@ const handleSubmit = async () => {
             <!-- Joint Pain -->
             <div
               class="p-4 rounded-xl border transition-all cursor-pointer"
-              :class="
+              :class="[
                 form.joint_musculoskeletal_pain
                   ? 'bg-amber-950/20 border-amber-500/50 text-amber-200'
-                  : 'bg-space-bg border-space-border text-gray-300'
-              "
+                  : 'bg-space-bg border-space-border text-gray-300',
+                highlightedFields['joint_musculoskeletal_pain']
+                  ? 'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10'
+                  : ''
+              ]"
               @click="form.joint_musculoskeletal_pain = !form.joint_musculoskeletal_pain"
             >
               <div class="flex items-start justify-between">

@@ -171,6 +171,64 @@ export const useVoiceAssistant = () => {
       : "Vitals recorded.";
   };
 
+  const buildEVAVerbalSummary = (payload: any): string => {
+    if (!payload || typeof payload !== "object") return "EVA vitals recorded.";
+    const parts: string[] = [];
+    if (payload.heart_rate !== undefined && payload.heart_rate !== null) {
+      parts.push(`heart rate ${payload.heart_rate} bpm`);
+    }
+    if (
+      payload.systolic_bp !== undefined &&
+      payload.systolic_bp !== null &&
+      payload.diastolic_bp !== undefined &&
+      payload.diastolic_bp !== null
+    ) {
+      parts.push(`blood pressure ${payload.systolic_bp} over ${payload.diastolic_bp}`);
+    } else if (payload.systolic_bp !== undefined && payload.systolic_bp !== null) {
+      parts.push(`systolic ${payload.systolic_bp}`);
+    } else if (payload.diastolic_bp !== undefined && payload.diastolic_bp !== null) {
+      parts.push(`diastolic ${payload.diastolic_bp}`);
+    }
+    if (payload.sleep_last_24h !== undefined && payload.sleep_last_24h !== null) {
+      parts.push(`sleep last 24 hours ${payload.sleep_last_24h} hours`);
+    }
+    if (payload.sleep_last_48h !== undefined && payload.sleep_last_48h !== null) {
+      parts.push(`sleep last 48 hours ${payload.sleep_last_48h} hours`);
+    }
+    if (payload.recent_radiation_msv !== undefined && payload.recent_radiation_msv !== null) {
+      parts.push(`dosimeter ${payload.recent_radiation_msv} mSv`);
+    }
+    if (payload.ear_fullness_sinus_block !== undefined && payload.ear_fullness_sinus_block !== null) {
+      parts.push(payload.ear_fullness_sinus_block ? "sinus block reported" : "sinus clear");
+    }
+    if (payload.joint_musculoskeletal_pain !== undefined && payload.joint_musculoskeletal_pain !== null) {
+      parts.push(payload.joint_musculoskeletal_pain ? "joint discomfort reported" : "no joint discomfort");
+    }
+    return parts.length > 0
+      ? `Recorded EVA metrics: ${parts.join(", ")}.`
+      : "EVA vitals recorded.";
+  };
+
+  const buildFatigueVerbalSummary = (payload: any): string => {
+    if (!payload || typeof payload !== "object") return "Fatigue metrics recorded.";
+    const parts: string[] = [];
+    if (payload.sleep_hours_logged !== undefined && payload.sleep_hours_logged !== null) {
+      parts.push(`sleep ${payload.sleep_hours_logged} hours`);
+    }
+    if (payload.sleep_quality_rating !== undefined && payload.sleep_quality_rating !== null) {
+      parts.push(`sleep quality ${payload.sleep_quality_rating} out of 10`);
+    }
+    if (payload.subjective_fatigue !== undefined && payload.subjective_fatigue !== null) {
+      parts.push(`subjective fatigue ${payload.subjective_fatigue} out of 10`);
+    }
+    if (payload.reaction_time_ms !== undefined && payload.reaction_time_ms !== null) {
+      parts.push(`reaction latency ${payload.reaction_time_ms} milliseconds`);
+    }
+    return parts.length > 0
+      ? `Recorded fatigue metrics: ${parts.join(", ")}.`
+      : "Fatigue metrics recorded.";
+  };
+
   const speakText = (text: string) => {
     if (typeof window === "undefined" || !window.speechSynthesis) return;
     try {
@@ -255,6 +313,58 @@ export const useVoiceAssistant = () => {
             })
           );
         }
+      } else if (action.action === "BATCH_RECORD_EVA_VITALS") {
+        const payload = action.payload || action.data || {};
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("eva-vitals-batch-recorded", {
+              detail: payload
+            })
+          );
+          playConfirmationChime();
+        }
+        const verbalText =
+          action.payload?.verbal_confirmation ||
+          action.payload?.summary ||
+          action.payload?.verbal_readout ||
+          action.payload?.message ||
+          action.data?.summary ||
+          buildEVAVerbalSummary(payload);
+        speakText(verbalText);
+      } else if (action.action === "SUBMIT_EVA_ASSESSMENT") {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("submit-eva-requested", {
+              detail: action.payload || action.data || {}
+            })
+          );
+        }
+      } else if (action.action === "BATCH_RECORD_FATIGUE_VITALS") {
+        const payload = action.payload || action.data || {};
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("fatigue-vitals-batch-recorded", {
+              detail: payload
+            })
+          );
+          playConfirmationChime();
+        }
+        const verbalText =
+          action.payload?.verbal_confirmation ||
+          action.payload?.summary ||
+          action.payload?.verbal_readout ||
+          action.payload?.message ||
+          action.data?.summary ||
+          buildFatigueVerbalSummary(payload);
+        speakText(verbalText);
+      } else if (action.action === "SUBMIT_FATIGUE_ASSESSMENT") {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("submit-fatigue-requested", {
+              detail: action.payload || action.data || {}
+            })
+          );
+        }
       }
     }
   };
@@ -305,15 +415,24 @@ export const useVoiceAssistant = () => {
         timestamp: res.created_at || new Date().toISOString()
       });
 
-      const hasBatchVitals = res.tool_actions?.some((a) => a.action === "BATCH_RECORD_VITALS");
+      const hasBatchVitals = res.tool_actions?.some(
+        (a) =>
+          a.action === "BATCH_RECORD_VITALS" ||
+          a.action === "BATCH_RECORD_EVA_VITALS" ||
+          a.action === "BATCH_RECORD_FATIGUE_VITALS"
+      );
       if (!hasBatchVitals) {
         speakText(res.reply);
       }
 
-      // Execute tool actions (NAVIGATE, COACHING_MODE, RECORD_VITAL, BATCH_RECORD_VITALS, SUBMIT_ASSESSMENT)
+      // Execute tool actions (NAVIGATE, COACHING_MODE, RECORD_VITAL, BATCH_RECORD_VITALS, BATCH_RECORD_EVA_VITALS, BATCH_RECORD_FATIGUE_VITALS, SUBMIT_ASSESSMENT, SUBMIT_EVA_ASSESSMENT, SUBMIT_FATIGUE_ASSESSMENT)
       if (res.tool_actions && Array.isArray(res.tool_actions)) {
         for (const action of res.tool_actions) {
-          if (action.action === "BATCH_RECORD_VITALS") {
+          if (
+            action.action === "BATCH_RECORD_VITALS" ||
+            action.action === "BATCH_RECORD_EVA_VITALS" ||
+            action.action === "BATCH_RECORD_FATIGUE_VITALS"
+          ) {
             action.payload = {
               ...action.payload,
               summary: action.payload?.summary || res.reply
@@ -446,6 +565,9 @@ export const useVoiceAssistant = () => {
     stopSpeaking,
     sendQuery,
     fetchPrompts,
-    injectSimulatedTurn
+    injectSimulatedTurn,
+    buildVerbalSummary,
+    buildEVAVerbalSummary,
+    buildFatigueVerbalSummary
   };
 };

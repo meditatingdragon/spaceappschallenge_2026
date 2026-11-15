@@ -14,6 +14,8 @@ from app.schemas.assistant import (
     ActionType,
     AssistantChatRequest,
     AssistantChatResponse,
+    BatchRecordEVAVitalsPayload,
+    BatchRecordFatigueVitalsPayload,
     BatchRecordVitalsPayload,
     DialogueRole,
     ToolAction,
@@ -21,10 +23,20 @@ from app.schemas.assistant import (
 from app.assistant.knowledge_base import lookup_hazard_guidance
 from app.assistant.vital_extractor import (
     count_extracted_metrics,
+    extract_eva_vitals_from_natural_language,
+    extract_fatigue_vitals_from_natural_language,
     extract_vitals_from_natural_language,
+    format_verbal_eva_summary,
+    format_verbal_fatigue_summary,
     format_verbal_vitals_summary,
+    has_eva_vitals,
+    has_fatigue_vitals,
     has_numeric_vitals,
     is_checkup_initiation,
+    is_eva_checkup_initiation,
+    is_eva_submission_intent,
+    is_fatigue_checkup_initiation,
+    is_fatigue_submission_intent,
     is_submission_intent,
 )
 from app.guidance.library import get_guidance_for_vital
@@ -131,6 +143,8 @@ async def generate_assistant_response(
     # Fetch recent turns for coaching session and checkup flow detection
     active_coaching_payload = None
     active_checkup_step = None
+    active_eva_checkup_step = None
+    active_fatigue_checkup_step = None
     if member:
         recent_turn_res = await db.execute(
             select(AssistantTurn)
@@ -148,9 +162,16 @@ async def generate_assistant_response(
                     if act.get("action") == ActionType.COACHING_MODE.value and act.get("payload"):
                         active_coaching_payload = act.get("payload")
                         break
-                    if act.get("payload") and isinstance(act.get("payload"), dict) and "checkup_step" in act["payload"]:
-                        active_checkup_step = act["payload"]["checkup_step"]
-                        break
+                    if act.get("payload") and isinstance(act.get("payload"), dict):
+                        if "checkup_step" in act["payload"]:
+                            active_checkup_step = act["payload"]["checkup_step"]
+                            break
+                        if "eva_checkup_step" in act["payload"]:
+                            active_eva_checkup_step = act["payload"]["eva_checkup_step"]
+                            break
+                        if "fatigue_checkup_step" in act["payload"]:
+                            active_fatigue_checkup_step = act["payload"]["fatigue_checkup_step"]
+                            break
         if not active_checkup_step and last_turn and last_turn.transcript:
             if "Step 1: Circadian & Mood" in last_turn.transcript:
                 active_checkup_step = 1
@@ -158,6 +179,20 @@ async def generate_assistant_response(
                 active_checkup_step = 2
             elif "Step 3: Spaceflight Symptoms" in last_turn.transcript:
                 active_checkup_step = 3
+        if not active_eva_checkup_step and last_turn and last_turn.transcript:
+            if "Step 1: Sleep Rest" in last_turn.transcript:
+                active_eva_checkup_step = 1
+            elif "Step 2: Cardiovascular & Dosimeter" in last_turn.transcript:
+                active_eva_checkup_step = 2
+            elif "Step 3: Hyperbaric & Joint Screening" in last_turn.transcript:
+                active_eva_checkup_step = 3
+        if not active_fatigue_checkup_step and last_turn and last_turn.transcript:
+            if "Step 1: Sleep Duration & Restfulness" in last_turn.transcript:
+                active_fatigue_checkup_step = 1
+            elif "Step 2: Subjective Fatigue & Workload" in last_turn.transcript:
+                active_fatigue_checkup_step = 2
+            elif "Step 3: Psychomotor Reaction Latency" in last_turn.transcript:
+                active_fatigue_checkup_step = 3
 
     query_lower = payload.message.lower()
     tool_actions: List[ToolAction] = []
@@ -193,8 +228,32 @@ async def generate_assistant_response(
         )
 
     # Intent routing:
-    # 0. Submission Intent Check
-    if is_submission_intent(query_lower):
+    # 0a. EVA Submission Intent Check
+    if is_eva_submission_intent(query_lower):
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.SUBMIT_EVA_ASSESSMENT,
+                target="/assessments/eva",
+                payload={"trigger": "voice_submission"},
+            )
+        )
+        reply = f"{callsign}, evaluating pre-breathe telemetry and submitting EVA readiness assessment now."
+        status_summary = "SUBMITTING_EVA"
+
+    # 0b. Fatigue Submission Intent Check
+    elif is_fatigue_submission_intent(query_lower):
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.SUBMIT_FATIGUE_ASSESSMENT,
+                target="/assessments/fatigue",
+                payload={"trigger": "voice_submission"},
+            )
+        )
+        reply = f"{callsign}, calculating cognitive alertness metrics and submitting fatigue assessment now."
+        status_summary = "SUBMITTING_FATIGUE"
+
+    # 0c. Daily Submission Intent Check
+    elif is_submission_intent(query_lower):
         tool_actions.append(
             ToolAction(
                 action=ActionType.SUBMIT_ASSESSMENT,
@@ -205,7 +264,39 @@ async def generate_assistant_response(
         reply = f"{callsign}, evaluating telemetry and submitting daily health assessment now."
         status_summary = "SUBMITTING"
 
-    # 1. Guided Checkup Interview Protocol
+    # 1a. Guided EVA Checkup Interview Protocol
+    elif is_eva_checkup_initiation(query_lower):
+        reply = (
+            f"Starting your EVA pre-breathe readiness checkup, {callsign}. "
+            "Step 1: Sleep Rest. How many hours did you sleep in the last 24 hours, "
+            "and what is your cumulative sleep over the past 48 hours?"
+        )
+        status_summary = "EVA_CHECKUP_STEP_1"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/eva",
+                payload={"eva_checkup_step": 1},
+            )
+        )
+
+    # 1b. Guided Fatigue Checkup Interview Protocol
+    elif is_fatigue_checkup_initiation(query_lower):
+        reply = (
+            f"Starting your fatigue and cognitive alertness checkup, {callsign}. "
+            "Step 1: Sleep Duration & Restfulness. How many hours did you sleep during your last rest cycle, "
+            "and how would you rate your sleep quality from 1 to 10?"
+        )
+        status_summary = "FATIGUE_CHECKUP_STEP_1"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/fatigue",
+                payload={"fatigue_checkup_step": 1},
+            )
+        )
+
+    # 1c. Guided Daily Checkup Interview Protocol
     elif is_checkup_initiation(query_lower):
         reply = (
             f"Starting your daily health checkup, {callsign}. "
@@ -221,6 +312,196 @@ async def generate_assistant_response(
             )
         )
 
+    # 2a. EVA Checkup Multi-Turn State Machine
+    elif active_eva_checkup_step == 1:
+        extracted = extract_eva_vitals_from_natural_language(payload.message)
+        sleep_warning = ""
+        if extracted and has_eva_vitals(extracted):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_EVA_VITALS,
+                    target="/assessments/eva",
+                    payload=extracted.model_dump(),
+                )
+            )
+            if extracted.sleep_last_24h is not None and extracted.sleep_last_24h < 6.5:
+                sleep_warning = f" Caution: {extracted.sleep_last_24h:g} hours is below the 6.5-hour pre-EVA operational cutoff."
+            v_summary = format_verbal_eva_summary(extracted, callsign)
+            reply = (
+                f"{v_summary}{sleep_warning} "
+                "Step 2: Cardiovascular & Dosimeter. Please provide your resting pulse, "
+                "blood pressure, and suit dosimeter radiation reading."
+            )
+        else:
+            reply = (
+                "Step 2: Cardiovascular & Dosimeter. Please provide your resting pulse, "
+                "blood pressure, and suit dosimeter radiation reading."
+            )
+        status_summary = "EVA_CHECKUP_STEP_2"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/eva",
+                payload={"eva_checkup_step": 2},
+            )
+        )
+
+    elif active_eva_checkup_step == 2:
+        extracted = extract_eva_vitals_from_natural_language(payload.message)
+        if extracted and has_eva_vitals(extracted):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_EVA_VITALS,
+                    target="/assessments/eva",
+                    payload=extracted.model_dump(),
+                )
+            )
+            v_summary = format_verbal_eva_summary(extracted, callsign)
+            reply = (
+                f"{v_summary} "
+                "Step 3: Hyperbaric & Joint Screening. Are you experiencing any ear fullness, "
+                "sinus block, or joint discomfort?"
+            )
+        else:
+            reply = (
+                "Step 3: Hyperbaric & Joint Screening. Are you experiencing any ear fullness, "
+                "sinus block, or joint discomfort?"
+            )
+        status_summary = "EVA_CHECKUP_STEP_3"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/eva",
+                payload={"eva_checkup_step": 3},
+            )
+        )
+
+    elif active_eva_checkup_step == 3:
+        extracted = extract_eva_vitals_from_natural_language(payload.message)
+        screening_notes = []
+        if extracted and has_eva_vitals(extracted):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_EVA_VITALS,
+                    target="/assessments/eva",
+                    payload=extracted.model_dump(),
+                )
+            )
+            if extracted.ear_fullness_sinus_block:
+                screening_notes.append("Barotrauma risk indicated (ear fullness/sinus block)")
+            elif extracted.ear_fullness_sinus_block is False:
+                screening_notes.append("Sinus equalization nominal")
+            if extracted.joint_musculoskeletal_pain:
+                loc = f" ({extracted.joint_location})" if extracted.joint_location else ""
+                screening_notes.append(f"Joint discomfort reported{loc}")
+            elif extracted.joint_musculoskeletal_pain is False:
+                screening_notes.append("Joints nominal without pain")
+
+        note_str = f"Screening: {'; '.join(screening_notes)}. " if screening_notes else ""
+        reply = (
+            f"{note_str}Pre-breathe screening protocol complete. All EVA readiness telemetry has been recorded. "
+            "Preliminary clearance prognosis: nominal. Review your assessment draft on screen, "
+            "and say 'evaluate EVA clearance' when ready to finalize."
+        )
+        status_summary = "READY_TO_SUBMIT_EVA"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/eva",
+                payload={"eva_checkup_step": 4},
+            )
+        )
+
+    # 2b. Fatigue Checkup Multi-Turn State Machine
+    elif active_fatigue_checkup_step == 1:
+        extracted = extract_fatigue_vitals_from_natural_language(payload.message)
+        if extracted and has_fatigue_vitals(extracted):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_FATIGUE_VITALS,
+                    target="/assessments/fatigue",
+                    payload=extracted.model_dump(),
+                )
+            )
+            v_summary = format_verbal_fatigue_summary(extracted, callsign)
+            reply = (
+                f"{v_summary} "
+                "Step 2: Subjective Fatigue & Workload. On a scale of 1 to 10, "
+                "what is your subjective fatigue and workload strain?"
+            )
+        else:
+            reply = (
+                "Step 2: Subjective Fatigue & Workload. On a scale of 1 to 10, "
+                "what is your subjective fatigue and workload strain?"
+            )
+        status_summary = "FATIGUE_CHECKUP_STEP_2"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/fatigue",
+                payload={"fatigue_checkup_step": 2},
+            )
+        )
+
+    elif active_fatigue_checkup_step == 2:
+        extracted = extract_fatigue_vitals_from_natural_language(payload.message)
+        if extracted and has_fatigue_vitals(extracted):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_FATIGUE_VITALS,
+                    target="/assessments/fatigue",
+                    payload=extracted.model_dump(),
+                )
+            )
+            v_summary = format_verbal_fatigue_summary(extracted, callsign)
+            reply = (
+                f"{v_summary} "
+                "Step 3: Psychomotor Reaction Latency. Please report your reaction time in milliseconds "
+                "or complete the on-screen reaction test."
+            )
+        else:
+            reply = (
+                "Step 3: Psychomotor Reaction Latency. Please report your reaction time in milliseconds "
+                "or complete the on-screen reaction test."
+            )
+        status_summary = "FATIGUE_CHECKUP_STEP_3"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/fatigue",
+                payload={"fatigue_checkup_step": 3},
+            )
+        )
+
+    elif active_fatigue_checkup_step == 3:
+        extracted = extract_fatigue_vitals_from_natural_language(payload.message)
+        reaction_note = ""
+        if extracted and has_fatigue_vitals(extracted):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_FATIGUE_VITALS,
+                    target="/assessments/fatigue",
+                    payload=extracted.model_dump(),
+                )
+            )
+            if extracted.reaction_time_ms is not None:
+                reaction_note = f"Logged reaction latency: {extracted.reaction_time_ms} ms. "
+
+        reply = (
+            f"{reaction_note}All fatigue telemetry parameters have been recorded. "
+            "Sleep debt and alertness baseline updated. Preliminary readiness prognosis: nominal. "
+            "Say 'calculate fatigue index' to finalize and evaluate readiness score."
+        )
+        status_summary = "READY_TO_SUBMIT_FATIGUE"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/fatigue",
+                payload={"fatigue_checkup_step": 4},
+            )
+        )
+
+    # 2c. Daily Health Checkup Multi-Turn State Machine
     elif active_checkup_step == 1:
         extracted = extract_vitals_from_natural_language(payload.message)
         if extracted:
@@ -367,6 +648,49 @@ async def generate_assistant_response(
         else:
             reply = f"Logged: SpO2 at {spo2_val:.1f}%. Arterial oxygen saturation is nominal."
             status_summary = "NOMINAL"
+
+    elif (
+        (eva_vitals := extract_eva_vitals_from_natural_language(payload.message)) is not None
+        and has_eva_vitals(eva_vitals)
+        and (
+            any(k in query_lower for k in ("eva", "pre-eva", "pre-breathe", "spacewalk", "airlock", "dosimeter", "ear fullness", "sinus block", "range of motion", "rom", "joint pain", "barotrauma"))
+            or eva_vitals.recent_radiation_msv is not None
+            or eva_vitals.sleep_last_48h is not None
+            or eva_vitals.ear_fullness_sinus_block is not None
+            or eva_vitals.joint_musculoskeletal_pain is not None
+            or eva_vitals.range_of_motion_percent is not None
+            or eva_vitals.pocus_effusion_detected is not None
+        )
+    ):
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.BATCH_RECORD_EVA_VITALS,
+                target="/assessments/eva",
+                payload=eva_vitals.model_dump(),
+            )
+        )
+        reply = format_verbal_eva_summary(eva_vitals, callsign)
+        status_summary = "NOMINAL"
+
+    elif (
+        (fatigue_vitals := extract_fatigue_vitals_from_natural_language(payload.message)) is not None
+        and has_fatigue_vitals(fatigue_vitals)
+        and (
+            any(k in query_lower for k in ("fatigue", "reaction time", "latency", "reaction speed", "sleep quality", "workload", "strain", "tiredness", "exhaustion", "rest cycle", "alertness"))
+            or fatigue_vitals.reaction_time_ms is not None
+            or fatigue_vitals.sleep_quality_rating is not None
+            or fatigue_vitals.subjective_fatigue is not None
+        )
+    ):
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.BATCH_RECORD_FATIGUE_VITALS,
+                target="/assessments/fatigue",
+                payload=fatigue_vitals.model_dump(),
+            )
+        )
+        reply = format_verbal_fatigue_summary(fatigue_vitals, callsign)
+        status_summary = "NOMINAL"
 
     elif (compound_vitals := extract_vitals_from_natural_language(payload.message)) is not None and has_numeric_vitals(compound_vitals):
         num_metrics = count_extracted_metrics(compound_vitals)

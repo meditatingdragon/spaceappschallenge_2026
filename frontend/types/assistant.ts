@@ -12,7 +12,11 @@ export type AssistantActionType =
   | "COACHING_MODE"
   | "RECORD_VITAL"
   | "BATCH_RECORD_VITALS"
-  | "SUBMIT_ASSESSMENT";
+  | "SUBMIT_ASSESSMENT"
+  | "BATCH_RECORD_EVA_VITALS"
+  | "SUBMIT_EVA_ASSESSMENT"
+  | "BATCH_RECORD_FATIGUE_VITALS"
+  | "SUBMIT_FATIGUE_ASSESSMENT";
 
 export interface BatchRecordVitalsData {
   heart_rate?: number | null;
@@ -24,6 +28,37 @@ export interface BatchRecordVitalsData {
   mood_score?: number | null;
   symptoms?: string[] | null;
   notes?: string | null;
+}
+
+export interface BatchRecordEVAVitalsPayload {
+  heart_rate?: number;
+  systolic_bp?: number;
+  diastolic_bp?: number;
+  sleep_last_24h?: number;
+  sleep_last_48h?: number;
+  recent_radiation_msv?: number;
+  ear_fullness_sinus_block?: boolean;
+  joint_musculoskeletal_pain?: boolean;
+  joint_location?: string;
+  range_of_motion_percent?: number;
+  circumference_delta_cm?: number;
+  pocus_effusion_detected?: boolean;
+  spo2_percentage?: number;
+  respiratory_rate_bpm?: number;
+  perfusion_index?: number;
+  auto_submit?: boolean;
+  summary?: string;
+  verbal_confirmation?: string;
+}
+
+export interface BatchRecordFatigueVitalsPayload {
+  sleep_hours_logged?: number;
+  sleep_quality_rating?: number;
+  subjective_fatigue?: number;
+  reaction_time_ms?: number;
+  auto_submit?: boolean;
+  summary?: string;
+  verbal_confirmation?: string;
 }
 
 export interface AssistantAction {
