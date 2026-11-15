@@ -8,7 +8,7 @@ This sub-repository contains the FastAPI backend web application for the **Crew 
 ## Tech Stack & Architecture
 - **Framework:** Python 3.11+, FastAPI, Pydantic v2, Uvicorn
 - **ORM & Migrations:** SQLAlchemy, Alembic (`backend/alembic/versions/`)
-- **Database:** PostgreSQL (production on Render) / SQLite (local dev & testing)
+- **Database:** PostgreSQL
 - **Containerization:** Docker containerized (`docker compose up`)
 - **Hosting & Deployment:** Render (Web Service)
 

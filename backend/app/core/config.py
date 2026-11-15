@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     PROJECT_NAME: str = "crew-health-backend"
     PORT: int = 8000
-    DATABASE_URL: str = "sqlite+aiosqlite:///./spaceapps.db"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgrespassword@localhost:5432/spaceapps"
     CORS_ORIGINS: Union[List[str], str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     @classmethod
     def assemble_db_connection(cls, v: str | None) -> str:
         if not v:
-            return "sqlite+aiosqlite:///./spaceapps.db"
+            return "postgresql+asyncpg://postgres:postgrespassword@localhost:5432/spaceapps"
         if v.startswith("postgres://"):
             return v.replace("postgres://", "postgresql+asyncpg://", 1)
         if v.startswith("postgresql://") and not v.startswith("postgresql+"):
@@ -43,8 +43,6 @@ class Settings(BaseSettings):
     @property
     def sync_database_url(self) -> str:
         url = self.DATABASE_URL
-        if "sqlite+aiosqlite" in url:
-            return url.replace("sqlite+aiosqlite", "sqlite")
         if "postgresql+asyncpg" in url:
             return url.replace("postgresql+asyncpg", "postgresql")
         return url

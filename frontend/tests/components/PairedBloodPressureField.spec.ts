@@ -79,55 +79,26 @@ describe("PairedBloodPressureField.vue (FE-017, FE-018, FE-019)", () => {
     expect(wrapper.emitted("openGuidance")?.[0]).toEqual(["blood_pressure"]);
   });
 
-  it("increments and decrements systolic value via steppers", async () => {
+  it("shows out of range alert when systolic is outside clinical parameters", () => {
     const wrapper = mount(PairedBloodPressureField, {
       props: {
-        systolicValue: 120,
+        systolicValue: 240,
         diastolicValue: 80
       }
     });
 
-    const decSysBtn = wrapper.find("button[aria-label='Decrease systolic']");
-    const incSysBtn = wrapper.find("button[aria-label='Increase systolic']");
-
-    await decSysBtn.trigger("click");
-    expect(wrapper.emitted("update:systolicValue")?.[0]).toEqual([119]);
-
-    await incSysBtn.trigger("click");
-    expect(wrapper.emitted("update:systolicValue")?.[1]).toEqual([121]);
+    expect(wrapper.text()).toContain("Systolic outside normal parameters");
   });
 
-  it("increments and decrements diastolic value via steppers", async () => {
+  it("shows out of range alert when diastolic is outside clinical parameters", () => {
     const wrapper = mount(PairedBloodPressureField, {
       props: {
         systolicValue: 120,
-        diastolicValue: 80
+        diastolicValue: 35
       }
     });
 
-    const decDiaBtn = wrapper.find("button[aria-label='Decrease diastolic']");
-    const incDiaBtn = wrapper.find("button[aria-label='Increase diastolic']");
-
-    await decDiaBtn.trigger("click");
-    expect(wrapper.emitted("update:diastolicValue")?.[0]).toEqual([79]);
-
-    await incDiaBtn.trigger("click");
-    expect(wrapper.emitted("update:diastolicValue")?.[1]).toEqual([81]);
-  });
-
-  it("disables decrement button when at minimum bounds", () => {
-    const wrapper = mount(PairedBloodPressureField, {
-      props: {
-        systolicValue: 70,
-        diastolicValue: 40
-      }
-    });
-
-    const decSysBtn = wrapper.find("button[aria-label='Decrease systolic']");
-    const decDiaBtn = wrapper.find("button[aria-label='Decrease diastolic']");
-
-    expect(decSysBtn.attributes("disabled")).toBeDefined();
-    expect(decDiaBtn.attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain("Diastolic outside normal parameters");
   });
 
   it("renders reactive delta badge when values differ from baseline", () => {

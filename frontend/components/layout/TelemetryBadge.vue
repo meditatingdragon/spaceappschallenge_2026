@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { TelemetryStatus, EVAClearance } from "~/types/telemetry";
+import type { TelemetryStatus, EVAClearance, SyncStatus } from "~/types/telemetry";
 
 const props = withDefaults(
   defineProps<{
-    status: TelemetryStatus | EVAClearance | string;
+    status: TelemetryStatus | EVAClearance | SyncStatus | string;
     label?: string;
     pulse?: boolean;
     size?: "sm" | "md" | "lg";
@@ -19,14 +19,18 @@ const badgeClass = computed(() => {
   switch (s) {
     case "NOMINAL":
     case "READY":
+    case "ONLINE":
       return "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
     case "ADVISORY":
     case "CAUTION":
+    case "SYNCING":
+    case "CACHED_SYNC":
       return "bg-amber-500/10 text-amber-400 border-amber-500/30";
     case "ELEVATED":
       return "bg-orange-500/10 text-orange-400 border-orange-500/30";
     case "CRITICAL":
     case "NOT_READY":
+    case "CACHED_OFFLINE":
       return "bg-red-500/10 text-red-400 border-red-500/30";
     default:
       return "bg-gray-800 text-gray-300 border-gray-700";
@@ -38,14 +42,18 @@ const dotClass = computed(() => {
   switch (s) {
     case "NOMINAL":
     case "READY":
+    case "ONLINE":
       return "bg-emerald-400";
     case "ADVISORY":
     case "CAUTION":
+    case "SYNCING":
+    case "CACHED_SYNC":
       return "bg-amber-400";
     case "ELEVATED":
       return "bg-orange-400";
     case "CRITICAL":
     case "NOT_READY":
+    case "CACHED_OFFLINE":
       return "bg-red-400";
     default:
       return "bg-gray-400";

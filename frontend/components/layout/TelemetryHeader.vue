@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Orbit, Activity, Clock } from "lucide-vue-next";
+import { Orbit, Activity, Clock, Rocket, ChevronDown } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useDashboardStore } from "~/stores/dashboardStore";
 import TelemetryBadge from "./TelemetryBadge.vue";
@@ -13,13 +13,72 @@ const emit = defineEmits<{
 const rosterStore = useRosterStore();
 const dashboardStore = useDashboardStore();
 
-// MET clock (Mission Elapsed Time)
-const metSeconds = ref(482590);
+// Mission-anchored MET clock (Mission Elapsed Time)
+const metSeconds = ref(0);
 let timer: any = null;
 
+const syncMissionMET = () => {
+  const mission = rosterStore.activeMission;
+  if (!mission) {
+    metSeconds.value = 0;
+    return;
+  }
+
+  // 1. If explicit simulated MET is provided (e.g. simulation scenario at Day 5)
+  if (mission.simulated_met_seconds !== undefined && mission.simulated_met_seconds !== null) {
+    metSeconds.value = mission.simulated_met_seconds;
+  }
+  // 2. If computed MET is provided by backend
+  else if (mission.computed_met_seconds !== undefined && mission.computed_met_seconds !== null) {
+    metSeconds.value = mission.computed_met_seconds;
+  }
+  // 3. If active mission has a real launch_time
+  else if (mission.status === "ACTIVE" && mission.launch_time) {
+    const elapsed = (Date.now() - new Date(mission.launch_time).getTime()) / 1000;
+    metSeconds.value = Math.max(0, Math.floor(elapsed));
+  }
+  // 4. If completed, freeze at full mission duration
+  else if (mission.status === "COMPLETED") {
+    metSeconds.value = (mission.duration_days || 1) * 86400;
+  }
+  // 5. Default baseline for active simulation missions
+  else if (mission.status === "ACTIVE") {
+    metSeconds.value = 482590; // Default Day 5 baseline
+  }
+  // 6. If planned
+  else {
+    metSeconds.value = 0;
+  }
+};
+
+// Re-anchor clock whenever the active mission changes
+watch(
+  () => rosterStore.activeMission?.id,
+  () => {
+    syncMissionMET();
+  },
+  { immediate: true }
+);
+
+// Also sync if activeMission object properties update
+watch(
+  () => [
+    rosterStore.activeMission?.status,
+    rosterStore.activeMission?.simulated_met_seconds,
+    rosterStore.activeMission?.launch_time
+  ],
+  () => {
+    syncMissionMET();
+  }
+);
+
 onMounted(() => {
+  syncMissionMET();
   timer = setInterval(() => {
-    metSeconds.value += 1;
+    const status = rosterStore.activeMission?.status;
+    if (status === "ACTIVE" || (rosterStore.activeMission?.simulated_met_seconds !== undefined && rosterStore.activeMission?.simulated_met_seconds !== null)) {
+      metSeconds.value += 1;
+    }
   }, 1000);
 });
 
@@ -28,6 +87,11 @@ onUnmounted(() => {
 });
 
 const formattedMET = computed(() => {
+  const mission = rosterStore.activeMission;
+  if (!mission || mission.status === "PLANNED") {
+    return "MET T-00:00:00";
+  }
+
   const total = metSeconds.value;
   const days = Math.floor(total / 86400);
   const hours = Math.floor((total % 86400) / 3600);
@@ -77,23 +141,31 @@ const onMissionChange = async (event: Event) => {
         </div>
       </NuxtLink>
 
-      <!-- Mission Switcher dropdown -->
+      <!-- Mission Switcher dropdown (Command Context) -->
       <div v-if="rosterStore.missions.length > 0" class="hidden md:flex items-center gap-2 pl-4 border-l border-space-border">
-        <label for="header-mission-select" class="text-xs font-mono text-gray-400">Mission:</label>
-        <select
-          id="header-mission-select"
-          class="bg-space-surfaceLight border border-space-border text-xs text-gray-200 rounded px-2.5 py-1 font-mono focus:border-cyan-500 focus:outline-none"
-          :value="rosterStore.activeMission?.id"
-          @change="onMissionChange"
-        >
-          <option
-            v-for="m in rosterStore.missions"
-            :key="m.id"
-            :value="m.id"
-          >
-            {{ m.name }} ({{ m.phase }})
-          </option>
-        </select>
+        <div class="flex items-center gap-2 bg-space-surfaceLight/90 border border-space-border hover:border-cyan-500/50 rounded-xl px-2.5 py-1 transition-colors">
+          <div class="p-1 rounded-md bg-cyan-500/10 text-cyan-400">
+            <Rocket class="w-3.5 h-3.5" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="header-mission-select" class="text-[10px] font-mono uppercase tracking-wider text-gray-400">Mission:</label>
+            <select
+              id="header-mission-select"
+              class="bg-transparent text-xs font-semibold text-gray-100 font-mono focus:outline-none cursor-pointer pr-1"
+              :value="rosterStore.activeMission?.id"
+              @change="onMissionChange"
+            >
+              <option
+                v-for="m in rosterStore.missions"
+                :key="m.id"
+                :value="m.id"
+                class="bg-space-surface text-gray-100"
+              >
+                {{ m.name }} ({{ m.phase }})
+              </option>
+            </select>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -109,8 +181,12 @@ const onMissionChange = async (event: Event) => {
       </div>
 
       <!-- MET Clock -->
-      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-space-surfaceLight/80 border border-space-border text-xs font-mono text-cyan-300 shadow-inner">
-        <Clock class="w-3.5 h-3.5 text-cyan-400" />
+      <div
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-space-surfaceLight/80 border border-space-border text-xs font-mono shadow-inner"
+        :class="rosterStore.activeMission?.status === 'COMPLETED' ? 'text-gray-400' : 'text-cyan-300'"
+        :title="`Mission Elapsed Time (${rosterStore.activeMission?.name || 'No Active Mission'})`"
+      >
+        <Clock class="w-3.5 h-3.5" :class="rosterStore.activeMission?.status === 'COMPLETED' ? 'text-gray-400' : 'text-cyan-400'" />
         <span>{{ formattedMET }}</span>
       </div>
 

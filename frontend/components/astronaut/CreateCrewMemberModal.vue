@@ -29,6 +29,7 @@ const form = reactive<CrewMemberCreate>({
 
 const roles: CrewMemberRole[] = [
   "COMMANDER",
+  "PILOT",
   "FLIGHT_ENGINEER",
   "MISSION_SPECIALIST",
   "PAYLOAD_SPECIALIST"

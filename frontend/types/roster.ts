@@ -1,5 +1,6 @@
 export type CrewMemberRole =
   | "COMMANDER"
+  | "PILOT"
   | "FLIGHT_ENGINEER"
   | "MISSION_SPECIALIST"
   | "PAYLOAD_SPECIALIST";
@@ -60,8 +61,13 @@ export interface Mission {
   name: string;
   phase: MissionPhase;
   duration_days: number;
+  duration_hours?: number;
   comm_delay_sec: number;
   status: MissionStatus;
+  launch_time?: string | null;
+  end_time?: string | null;
+  simulated_met_seconds?: number | null;
+  computed_met_seconds?: number;
   created_at: string;
   crews?: Crew[];
 }
@@ -70,6 +76,22 @@ export interface MissionCreate {
   name: string;
   phase: MissionPhase;
   duration_days: number;
+  duration_hours?: number;
   comm_delay_sec: number;
   status?: MissionStatus;
+  launch_time?: string | null;
+  end_time?: string | null;
+  simulated_met_seconds?: number | null;
+}
+
+export interface MissionPatch {
+  name?: string;
+  phase?: MissionPhase;
+  duration_days?: number;
+  duration_hours?: number;
+  comm_delay_sec?: number;
+  status?: MissionStatus;
+  launch_time?: string | null;
+  end_time?: string | null;
+  simulated_met_seconds?: number | null;
 }

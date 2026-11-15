@@ -7,15 +7,10 @@ from sqlalchemy.ext.asyncio import (
 )
 from app.core.config import settings
 
-connect_args = {}
-if "sqlite" in settings.DATABASE_URL:
-    connect_args["check_same_thread"] = False
-
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=False,
     future=True,
-    connect_args=connect_args,
 )
 
 AsyncSessionLocal = async_sessionmaker(

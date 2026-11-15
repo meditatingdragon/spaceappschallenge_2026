@@ -7,6 +7,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.roster import Mission, Crew, CrewMember
 from app.models.assessment import HealthAssessment
+from app.models.telemetry import ActigraphyTelemetry, SleepEpochSummary
 from app.schemas.roster import (
     MissionCreate,
     MissionPatch,
@@ -25,8 +26,12 @@ async def create_mission(db: AsyncSession, payload: MissionCreate) -> Mission:
         name=payload.name,
         phase=payload.phase.value,
         duration_days=payload.duration_days,
+        duration_hours=payload.duration_hours,
         comm_delay_sec=payload.comm_delay_sec,
         status=payload.status.value,
+        launch_time=payload.launch_time,
+        end_time=payload.end_time,
+        simulated_met_seconds=payload.simulated_met_seconds,
     )
     db.add(mission)
     await db.commit()
@@ -210,7 +215,32 @@ async def get_mission_roster_telemetry(
                 if (now - sub_time) <= timedelta(hours=24):
                     daily_completed = True
 
-            role_val = CrewMemberRole(member.role) if member.role in CrewMemberRole._value2member_map_ else CrewMemberRole.MISSION_SPECIALIST
+            role_str = (member.role or "").upper().replace(" ", "_")
+            if role_str in CrewMemberRole._value2member_map_:
+                role_val = CrewMemberRole(role_str)
+            elif member.role in CrewMemberRole._value2member_map_:
+                role_val = CrewMemberRole(member.role)
+            else:
+                role_val = CrewMemberRole.MISSION_SPECIALIST
+
+            # Query latest actigraphy telemetry and sleep epoch
+            latest_telem_res = await db.execute(
+                select(ActigraphyTelemetry)
+                .where(ActigraphyTelemetry.crew_member_id == member.id)
+                .order_by(ActigraphyTelemetry.timestamp_met.desc())
+                .limit(1)
+            )
+            latest_telem = latest_telem_res.scalars().first()
+            sync_status_val = latest_telem.sync_status if latest_telem else "ONLINE"
+
+            latest_epoch_res = await db.execute(
+                select(SleepEpochSummary)
+                .where(SleepEpochSummary.crew_member_id == member.id)
+                .order_by(SleepEpochSummary.sleep_window_end_met.desc())
+                .limit(1)
+            )
+            latest_epoch = latest_epoch_res.scalars().first()
+            sleep_hours_val = latest_epoch.total_sleep_hours if latest_epoch else None
 
             summaries.append(
                 AstronautTelemetrySummary(
@@ -226,6 +256,8 @@ async def get_mission_roster_telemetry(
                     latest_systolic_bp=sys_bp,
                     latest_diastolic_bp=dia_bp,
                     daily_assessment_completed=daily_completed,
+                    sync_status=sync_status_val,
+                    latest_sleep_hours=sleep_hours_val,
                 )
             )
 

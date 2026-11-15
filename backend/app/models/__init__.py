@@ -10,6 +10,7 @@ from app.models.mission_profile import (
     MissionTask,
     ScheduleEvent,
 )
+from app.models.telemetry import ActigraphyTelemetry, SleepEpochSummary
 
 __all__ = [
     "Base",
@@ -24,5 +25,6 @@ __all__ = [
     "SpaceEnvironment",
     "MissionTask",
     "ScheduleEvent",
+    "ActigraphyTelemetry",
+    "SleepEpochSummary",
 ]
-

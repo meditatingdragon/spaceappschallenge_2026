@@ -1,4 +1,4 @@
-import type { TelemetryStatus, EVAClearance } from "./telemetry";
+import type { TelemetryStatus, EVAClearance, SyncStatus } from "./telemetry";
 
 export interface AstronautTelemetrySummary {
   crew_member_id: string;
@@ -13,6 +13,8 @@ export interface AstronautTelemetrySummary {
   latest_systolic_bp: number;
   latest_diastolic_bp: number;
   daily_assessment_completed: boolean;
+  sync_status?: SyncStatus;
+  latest_sleep_hours?: number | null;
 }
 
 export interface VitalDataPoint {

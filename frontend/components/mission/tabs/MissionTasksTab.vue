@@ -23,6 +23,7 @@ const priorityOptions: MissionTaskPriority[] = [
 
 const availableRoles = [
   "COMMANDER",
+  "PILOT",
   "FLIGHT_ENGINEER",
   "MISSION_SPECIALIST",
   "PAYLOAD_SPECIALIST"

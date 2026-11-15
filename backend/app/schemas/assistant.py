@@ -17,6 +17,19 @@ class ActionType(str, Enum):
     TRIGGER_CHECK = "TRIGGER_CHECK"
     COACHING_MODE = "COACHING_MODE"
     RECORD_VITAL = "RECORD_VITAL"
+    BATCH_RECORD_VITALS = "BATCH_RECORD_VITALS"
+    SUBMIT_ASSESSMENT = "SUBMIT_ASSESSMENT"
+
+
+class BatchRecordVitalsPayload(BaseModel):
+    heart_rate: Optional[int] = Field(None, ge=30, le=220)
+    systolic_bp: Optional[int] = Field(None, ge=70, le=240)
+    diastolic_bp: Optional[int] = Field(None, ge=40, le=140)
+    body_temperature: Optional[float] = Field(None, ge=35.0, le=42.0)
+    blood_glucose: Optional[int] = Field(None, ge=40, le=350)
+    sleep_hours: Optional[float] = Field(None, ge=0.0, le=24.0)
+    mood_score: Optional[int] = Field(None, ge=1, le=10)
+    symptoms: List[str] = Field(default_factory=list)
 
 
 class ToolAction(BaseModel):

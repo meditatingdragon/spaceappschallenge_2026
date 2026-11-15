@@ -52,6 +52,17 @@ from app.schemas.scenarios import (
     ScenarioApplyResponse,
     ScenarioResetResponse,
 )
+from app.schemas.telemetry import (
+    EstimatedState,
+    SyncStatus,
+    ActigraphyPacketCreate,
+    ActigraphyBatchIngestRequest,
+    ActigraphyTelemetryResponse,
+    SleepEpochSummaryResponse,
+    IngestResultResponse,
+    SimulateTelemetryRequest,
+    SimulationResultResponse,
+)
 
 __all__ = [
     "HealthCheckResponse",
@@ -95,5 +106,14 @@ __all__ = [
     "ScenarioApplyOptions",
     "ScenarioApplyResponse",
     "ScenarioResetResponse",
+    "EstimatedState",
+    "SyncStatus",
+    "ActigraphyPacketCreate",
+    "ActigraphyBatchIngestRequest",
+    "ActigraphyTelemetryResponse",
+    "SleepEpochSummaryResponse",
+    "IngestResultResponse",
+    "SimulateTelemetryRequest",
+    "SimulationResultResponse",
 ]
 

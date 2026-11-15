@@ -1,21 +1,39 @@
 from __future__ import annotations
+from typing import Any, Optional
 from app.schemas.assessment import EVACheckInput, EVACheckInputEnhanced, ReadinessStatus
 
 
 def evaluate_eva_readiness(
     data: EVACheckInput | EVACheckInputEnhanced,
+    actigraphy_summary: Optional[dict[str, Any]] = None,
 ) -> tuple[float, ReadinessStatus, list[str], list[str]]:
     score = 100.0
     limiting_factors: list[str] = []
     hrp_tags: list[str] = ["ALTERED_GRAVITY"]
 
-    # Sleep check
-    if data.sleep_last_24h < 5.0:
+    # Sleep check via actigraphy or assessment logged sleep
+    sleep_24h = data.sleep_last_24h
+    if actigraphy_summary and "total_sleep_hours" in actigraphy_summary:
+        sleep_24h = float(actigraphy_summary["total_sleep_hours"])
+
+    if sleep_24h < 5.0:
         score -= 40.0
-        limiting_factors.append("Critical sleep deprivation (<5h in past 24h)")
-    elif data.sleep_last_24h < 6.0:
+        limiting_factors.append("Critical sleep deprivation (<5h in past 24h via ARCHeR actigraphy)")
+        hrp_tags.append("COGNITIVE_PERFORMANCE")
+    elif sleep_24h < 6.0:
         score -= 20.0
-        limiting_factors.append("Sub-optimal sleep (<6h in past 24h)")
+        limiting_factors.append("Sub-optimal sleep (<6h in past 24h via ARCHeR actigraphy)")
+
+    # Micro-arousals check via ARCHeR actigraphy
+    micro_arousals = None
+    if actigraphy_summary and "total_micro_arousals" in actigraphy_summary:
+        micro_arousals = actigraphy_summary["total_micro_arousals"]
+    elif getattr(data, "micro_arousals", None) is not None:
+        micro_arousals = getattr(data, "micro_arousals")
+
+    if micro_arousals is not None and micro_arousals > 8:
+        score -= 15.0
+        limiting_factors.append("High sleep fragmentation (>8 micro-arousals detected via ARCHeR actigraphy)")
 
     # Blood pressure check
     if data.systolic_bp > 140 or data.diastolic_bp > 90:
@@ -80,16 +98,15 @@ def evaluate_eva_readiness(
     # Final status assignment
     if (
         data.ear_fullness_sinus_block
-        or data.sleep_last_24h < 5.0
+        or sleep_24h < 5.0
         or score < 60.0
         or joint_not_ready
         or respiratory_not_ready
     ):
         status = ReadinessStatus.NOT_READY
-    elif score >= 85.0 and data.sleep_last_24h >= 6.0 and not data.joint_musculoskeletal_pain and not joint_not_ready:
+    elif score >= 85.0 and sleep_24h >= 6.0 and not data.joint_musculoskeletal_pain and not joint_not_ready:
         status = ReadinessStatus.READY
     else:
         status = ReadinessStatus.CAUTION
 
     return score, status, limiting_factors, sorted(list(set(hrp_tags)))
-

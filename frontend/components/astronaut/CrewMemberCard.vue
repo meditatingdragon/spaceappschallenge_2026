@@ -18,6 +18,8 @@ const roleColor = computed(() => {
   switch (props.member.role) {
     case "COMMANDER":
       return "bg-amber-500/10 text-amber-300 border-amber-500/30";
+    case "PILOT":
+      return "bg-blue-500/10 text-blue-300 border-blue-500/30";
     case "FLIGHT_ENGINEER":
       return "bg-cyan-500/10 text-cyan-300 border-cyan-500/30";
     case "MISSION_SPECIALIST":

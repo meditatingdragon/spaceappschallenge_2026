@@ -1,9 +1,9 @@
 from __future__ import annotations
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class MissionStatus(str, Enum):
@@ -22,6 +22,7 @@ class MissionPhase(str, Enum):
 
 class CrewMemberRole(str, Enum):
     COMMANDER = "COMMANDER"
+    PILOT = "PILOT"
     FLIGHT_ENGINEER = "FLIGHT_ENGINEER"
     MISSION_SPECIALIST = "MISSION_SPECIALIST"
     PAYLOAD_SPECIALIST = "PAYLOAD_SPECIALIST"
@@ -40,16 +41,24 @@ class MissionCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=255)
     phase: MissionPhase
     duration_days: int = Field(..., ge=1, le=2000)
+    duration_hours: Optional[int] = Field(None, ge=1, le=48000)
     comm_delay_sec: int = Field(default=0, ge=0, le=3600)
     status: MissionStatus = MissionStatus.PLANNED
+    launch_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    simulated_met_seconds: Optional[int] = Field(None, ge=0)
 
 
 class MissionPatch(BaseModel):
     name: Optional[str] = Field(None, min_length=2, max_length=255)
     phase: Optional[MissionPhase] = None
     duration_days: Optional[int] = Field(None, ge=1, le=2000)
+    duration_hours: Optional[int] = Field(None, ge=1, le=48000)
     comm_delay_sec: Optional[int] = Field(None, ge=0, le=3600)
     status: Optional[MissionStatus] = None
+    launch_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    simulated_met_seconds: Optional[int] = Field(None, ge=0)
 
 
 class CrewCreate(BaseModel):
@@ -102,9 +111,24 @@ class MissionRead(BaseModel):
     duration_hours: Optional[int] = None
     comm_delay_sec: int
     status: str
+    launch_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    simulated_met_seconds: Optional[int] = None
     created_at: datetime
     crews: list[CrewRead] = []
     profile: Optional[MissionProfileResponse] = None
+
+    @computed_field
+    def computed_met_seconds(self) -> int:
+        if self.simulated_met_seconds is not None:
+            return self.simulated_met_seconds
+        if self.status == "ACTIVE" and self.launch_time:
+            now = datetime.now(timezone.utc)
+            delta = (now - self.launch_time).total_seconds()
+            return max(0, int(delta))
+        if self.status == "COMPLETED":
+            return (self.duration_days or 1) * 86400
+        return 0
 
 
 class MissionReadWithProfile(MissionRead):
@@ -125,6 +149,8 @@ class AstronautTelemetrySummary(BaseModel):
     latest_systolic_bp: int
     latest_diastolic_bp: int
     daily_assessment_completed: bool
+    sync_status: Optional[str] = "ONLINE"
+    latest_sleep_hours: Optional[float] = None
 
 
 class PresetVitals(BaseModel):

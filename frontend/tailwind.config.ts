@@ -15,6 +15,7 @@ export default {
       colors: {
         space: {
           bg: "#0B0F19",
+          dark: "#0B0F19",
           surface: "#111827",
           surfaceLight: "#1E293B",
           border: "#1F2937",

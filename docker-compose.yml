@@ -1,4 +1,23 @@
 services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: spaceapps
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d spaceapps"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    networks:
+      - app-network
+
   backend:
     build:
       context: ./backend
@@ -10,6 +29,10 @@ services:
     environment:
       - PORT=8000
       - CORS_ORIGINS=http://localhost:3000
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgrespassword@db:5432/spaceapps
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - app-network
 
@@ -36,3 +59,6 @@ services:
 networks:
   app-network:
     driver: bridge
+
+volumes:
+  postgres_data:

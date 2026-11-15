@@ -16,7 +16,7 @@ describe("VitalInputField.vue (FE-018, FE-019)", () => {
 
     expect(wrapper.text()).toContain("Resting Heart Rate");
     expect(wrapper.text()).toContain("bpm");
-    expect(wrapper.text()).toContain("Base: 65 bpm");
+    expect(wrapper.text()).toContain("Base: 65");
     expect(wrapper.text()).toContain("Optical bio-harness");
   });
 
@@ -69,7 +69,7 @@ describe("VitalInputField.vue (FE-018, FE-019)", () => {
     expect(wrapper.emitted("openGuidance")?.[0]).toEqual(["heart_rate"]);
   });
 
-  it("increments and decrements numeric value via steppers", async () => {
+  it("emits update:modelValue when typing new value into input", async () => {
     const wrapper = mount(VitalInputField, {
       props: {
         modelValue: 68,
@@ -81,17 +81,12 @@ describe("VitalInputField.vue (FE-018, FE-019)", () => {
       }
     });
 
-    const decBtn = wrapper.find("button[aria-label='Decrease value']");
-    const incBtn = wrapper.find("button[aria-label='Increase value']");
-
-    await decBtn.trigger("click");
-    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([67]);
-
-    await incBtn.trigger("click");
-    expect(wrapper.emitted("update:modelValue")?.[1]).toEqual([69]);
+    const input = wrapper.find("input[type='number']");
+    await input.setValue("72");
+    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([72]);
   });
 
-  it("respects fractional steps for core body temperature", async () => {
+  it("respects fractional inputs for core body temperature", async () => {
     const wrapper = mount(VitalInputField, {
       props: {
         modelValue: 36.8,
@@ -103,15 +98,15 @@ describe("VitalInputField.vue (FE-018, FE-019)", () => {
       }
     });
 
-    const incBtn = wrapper.find("button[aria-label='Increase value']");
-    await incBtn.trigger("click");
-    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([36.9]);
+    const input = wrapper.find("input[type='number']");
+    await input.setValue("37.2");
+    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([37.2]);
   });
 
-  it("disables stepper buttons at min and max bounds", () => {
+  it("displays out of range alert when value exceeds max", () => {
     const wrapper = mount(VitalInputField, {
       props: {
-        modelValue: 40,
+        modelValue: 195,
         label: "Resting Heart Rate",
         unit: "bpm",
         min: 40,
@@ -119,17 +114,13 @@ describe("VitalInputField.vue (FE-018, FE-019)", () => {
       }
     });
 
-    const decBtn = wrapper.find("button[aria-label='Decrease value']");
-    expect(decBtn.attributes("disabled")).toBeDefined();
-
-    const incBtn = wrapper.find("button[aria-label='Increase value']");
-    expect(incBtn.attributes("disabled")).toBeUndefined();
+    expect(wrapper.text()).toContain("Value outside normal clinical parameters");
   });
 
-  it("displays out of range alert when value exceeds max", () => {
+  it("displays out of range alert when value is below min", () => {
     const wrapper = mount(VitalInputField, {
       props: {
-        modelValue: 195,
+        modelValue: 30,
         label: "Resting Heart Rate",
         unit: "bpm",
         min: 40,

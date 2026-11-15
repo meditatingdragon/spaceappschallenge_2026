@@ -24,6 +24,9 @@ class Mission(Base):
     duration_hours: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     comm_delay_sec: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="PLANNED", nullable=False)
+    launch_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    end_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    simulated_met_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     crews: Mapped[list["Crew"]] = relationship(

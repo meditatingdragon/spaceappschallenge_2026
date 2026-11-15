@@ -91,6 +91,86 @@ export const useVoiceAssistant = () => {
     isListening.value = false;
   };
 
+  const toggleDictation = () => {
+    if (isListening.value) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  };
+
+  const playConfirmationChime = () => {
+    if (typeof window === "undefined") return;
+    const AudioContextClass = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    try {
+      const ctx = new AudioContextClass();
+      const now = ctx.currentTime;
+
+      // Tone 1: C5 (523.25 Hz)
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(523.25, now);
+      gain1.gain.setValueAtTime(0.12, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.15);
+
+      // Tone 2: E5 (659.25 Hz)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(659.25, now + 0.1);
+      gain2.gain.setValueAtTime(0.15, now + 0.1);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(now + 0.1);
+      osc2.stop(now + 0.3);
+    } catch (err) {
+      // AudioContext unavailable or not allowed
+    }
+  };
+
+  const buildVerbalSummary = (payload: any): string => {
+    if (!payload || typeof payload !== "object") return "Vitals recorded.";
+    const parts: string[] = [];
+    if (payload.heart_rate !== undefined && payload.heart_rate !== null) {
+      parts.push(`heart rate ${payload.heart_rate} bpm`);
+    }
+    if (
+      payload.systolic_bp !== undefined &&
+      payload.systolic_bp !== null &&
+      payload.diastolic_bp !== undefined &&
+      payload.diastolic_bp !== null
+    ) {
+      parts.push(`blood pressure ${payload.systolic_bp} over ${payload.diastolic_bp}`);
+    } else if (payload.systolic_bp !== undefined && payload.systolic_bp !== null) {
+      parts.push(`systolic ${payload.systolic_bp}`);
+    } else if (payload.diastolic_bp !== undefined && payload.diastolic_bp !== null) {
+      parts.push(`diastolic ${payload.diastolic_bp}`);
+    }
+    if (payload.body_temperature !== undefined && payload.body_temperature !== null) {
+      parts.push(`temperature ${payload.body_temperature} degrees`);
+    }
+    if (payload.blood_glucose !== undefined && payload.blood_glucose !== null) {
+      parts.push(`blood glucose ${payload.blood_glucose}`);
+    }
+    if (payload.sleep_hours !== undefined && payload.sleep_hours !== null) {
+      parts.push(`sleep ${payload.sleep_hours} hours`);
+    }
+    if (payload.mood_score !== undefined && payload.mood_score !== null) {
+      parts.push(`mood score ${payload.mood_score}`);
+    }
+    return parts.length > 0
+      ? `Recorded ${parts.join(", ")}.`
+      : "Vitals recorded.";
+  };
+
   const speakText = (text: string) => {
     if (typeof window === "undefined" || !window.speechSynthesis) return;
     try {
@@ -149,6 +229,32 @@ export const useVoiceAssistant = () => {
             })
           );
         }
+      } else if (action.action === "BATCH_RECORD_VITALS") {
+        const payload = action.payload || action.data || {};
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("vitals-batch-recorded", {
+              detail: payload
+            })
+          );
+          playConfirmationChime();
+        }
+        const verbalText =
+          action.payload?.verbal_confirmation ||
+          action.payload?.summary ||
+          action.payload?.verbal_readout ||
+          action.payload?.message ||
+          action.data?.summary ||
+          buildVerbalSummary(payload);
+        speakText(verbalText);
+      } else if (action.action === "SUBMIT_ASSESSMENT") {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("submit-assessment-requested", {
+              detail: action.payload || action.data || {}
+            })
+          );
+        }
       }
     }
   };
@@ -199,10 +305,21 @@ export const useVoiceAssistant = () => {
         timestamp: res.created_at || new Date().toISOString()
       });
 
-      speakText(res.reply);
+      const hasBatchVitals = res.tool_actions?.some((a) => a.action === "BATCH_RECORD_VITALS");
+      if (!hasBatchVitals) {
+        speakText(res.reply);
+      }
 
-      // Execute tool actions (NAVIGATE, COACHING_MODE, RECORD_VITAL)
+      // Execute tool actions (NAVIGATE, COACHING_MODE, RECORD_VITAL, BATCH_RECORD_VITALS, SUBMIT_ASSESSMENT)
       if (res.tool_actions && Array.isArray(res.tool_actions)) {
+        for (const action of res.tool_actions) {
+          if (action.action === "BATCH_RECORD_VITALS") {
+            action.payload = {
+              ...action.payload,
+              summary: action.payload?.summary || res.reply
+            };
+          }
+        }
         executeToolActions(res.tool_actions);
       }
     } catch (err: any) {
@@ -323,6 +440,8 @@ export const useVoiceAssistant = () => {
     executeToolActions,
     startListening,
     stopListening,
+    toggleDictation,
+    playConfirmationChime,
     speakText,
     stopSpeaking,
     sendQuery,

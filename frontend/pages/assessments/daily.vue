@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { HeartPulse, CheckCircle, ArrowRight, Activity, Layers, ListChecks, BookOpen, Zap } from "lucide-vue-next";
+import { HeartPulse, CheckCircle, ArrowRight, Activity, Layers, ListChecks, BookOpen, Zap, Mic, MicOff } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
+import { useVoiceAssistant } from "~/composables/useVoiceAssistant";
 import type {
   DailyHealthForm,
   SecondaryOcularVitals,
@@ -206,9 +207,87 @@ const handleVitalRecordedEvent = (event: Event) => {
   }
 };
 
+// FE-020 & FE-021: In-Page Voice Dictation & Batch Vitals Autofill
+const { isListening, toggleDictation, activeCrewMemberId, activeMissionId } = useVoiceAssistant();
+
+watch(
+  () => form.crew_member_id,
+  (newId) => {
+    if (newId) activeCrewMemberId.value = newId;
+  },
+  { immediate: true }
+);
+
+watch(
+  () => form.mission_id,
+  (newId) => {
+    if (newId) activeMissionId.value = newId;
+  },
+  { immediate: true }
+);
+
+const highlightedFields = ref<Record<string, boolean>>({});
+
+const triggerHighlight = (fieldName: string) => {
+  highlightedFields.value[fieldName] = true;
+  setTimeout(() => {
+    highlightedFields.value[fieldName] = false;
+  }, 2000);
+};
+
+const handleBatchVitalsRecorded = (event: Event) => {
+  const customEvent = event as CustomEvent;
+  const data = customEvent.detail;
+  if (!data) return;
+
+  if (data.heart_rate !== undefined && data.heart_rate !== null) {
+    form.heart_rate = Number(data.heart_rate);
+    triggerHighlight("heart_rate");
+  }
+  if (data.systolic_bp !== undefined && data.systolic_bp !== null) {
+    form.systolic_bp = Number(data.systolic_bp);
+    triggerHighlight("blood_pressure");
+  }
+  if (data.diastolic_bp !== undefined && data.diastolic_bp !== null) {
+    form.diastolic_bp = Number(data.diastolic_bp);
+    triggerHighlight("blood_pressure");
+  }
+  if (data.body_temperature !== undefined && data.body_temperature !== null) {
+    form.body_temperature = Number(data.body_temperature);
+    triggerHighlight("body_temperature");
+  }
+  if (data.blood_glucose !== undefined && data.blood_glucose !== null) {
+    form.blood_glucose = Number(data.blood_glucose);
+    triggerHighlight("blood_glucose");
+  }
+  if (data.sleep_hours !== undefined && data.sleep_hours !== null) {
+    form.sleep_hours = Number(data.sleep_hours);
+    triggerHighlight("sleep_hours");
+  }
+  if (data.mood_score !== undefined && data.mood_score !== null) {
+    form.mood_score = Number(data.mood_score);
+    triggerHighlight("mood_score");
+  }
+  if (Array.isArray(data.symptoms) && data.symptoms.length > 0) {
+    for (const symptom of data.symptoms) {
+      if (!form.symptoms.includes(symptom)) {
+        form.symptoms.push(symptom);
+      }
+    }
+  }
+};
+
+const handleVoiceSubmitRequested = () => {
+  if (!isSubmitting.value) {
+    handleSubmit();
+  }
+};
+
 onMounted(async () => {
   if (typeof window !== "undefined") {
     window.addEventListener("vital-recorded", handleVitalRecordedEvent);
+    window.addEventListener("vitals-batch-recorded", handleBatchVitalsRecorded);
+    window.addEventListener("submit-assessment-requested", handleVoiceSubmitRequested);
   }
 
   await Promise.all([
@@ -232,6 +311,8 @@ onMounted(async () => {
 onUnmounted(() => {
   if (typeof window !== "undefined") {
     window.removeEventListener("vital-recorded", handleVitalRecordedEvent);
+    window.removeEventListener("vitals-batch-recorded", handleBatchVitalsRecorded);
+    window.removeEventListener("submit-assessment-requested", handleVoiceSubmitRequested);
   }
 });
 
@@ -371,57 +452,102 @@ const handleSubmit = async () => {
                 <Zap class="w-3.5 h-3.5 text-cyan-400" />
                 <span>{{ isPrefilling ? "Syncing..." : "⚡ Pre-fill Nominal Baselines" }}</span>
               </button>
+
+              <!-- In-Page Voice Telemetry Dictation Button (FE-020) -->
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-mono transition-all cursor-pointer shadow-sm"
+                :class="
+                  isListening
+                    ? 'bg-red-950/80 border-red-500/80 text-red-200 animate-pulse'
+                    : 'bg-cyan-950/80 hover:bg-cyan-900 border-cyan-500/50 text-cyan-300'
+                "
+                title="Toggle in-page voice telemetry dictation"
+                @click="toggleDictation"
+              >
+                <Mic v-if="!isListening" class="w-3.5 h-3.5 text-cyan-400" />
+                <MicOff v-else class="w-3.5 h-3.5 text-red-400" />
+                <span>{{ isListening ? "Listening... (Speak Now)" : "🎙 Voice Dictation" }}</span>
+              </button>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- 1. Resting Heart Rate -->
-            <VitalInputField
-              v-model="form.heart_rate"
-              label="Resting Heart Rate"
-              unit="bpm"
-              guidance-type="heart_rate"
-              :baseline="currentMember?.baselines?.resting_heart_rate"
-              :min="40"
-              :max="180"
-              helper-text="Optical bio-harness"
-              @open-guidance="openGuidance"
-            />
+            <div
+              class="rounded-xl p-2 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['heart_rate']
+              }"
+            >
+              <VitalInputField
+                v-model="form.heart_rate"
+                label="Resting Heart Rate"
+                unit="bpm"
+                guidance-type="heart_rate"
+                :baseline="currentMember?.baselines?.resting_heart_rate"
+                :min="40"
+                :max="180"
+                helper-text="Optical bio-harness"
+                @open-guidance="openGuidance"
+              />
+            </div>
 
             <!-- 2. Paired Blood Pressure -->
-            <PairedBloodPressureField
-              v-model:systolic-value="form.systolic_bp"
-              v-model:diastolic-value="form.diastolic_bp"
-              :baseline-systolic="currentMember?.baselines?.blood_pressure_systolic"
-              :baseline-diastolic="currentMember?.baselines?.blood_pressure_diastolic"
-              helper-text="Brachial arterial cuff"
-              @open-guidance="openGuidance"
-            />
+            <div
+              class="rounded-xl p-2 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['blood_pressure']
+              }"
+            >
+              <PairedBloodPressureField
+                v-model:systolic-value="form.systolic_bp"
+                v-model:diastolic-value="form.diastolic_bp"
+                :baseline-systolic="currentMember?.baselines?.blood_pressure_systolic"
+                :baseline-diastolic="currentMember?.baselines?.blood_pressure_diastolic"
+                helper-text="Brachial arterial cuff"
+                @open-guidance="openGuidance"
+              />
+            </div>
 
             <!-- 3. Core Body Temperature -->
-            <VitalInputField
-              v-model="form.body_temperature"
-              label="Core Body Temp"
-              unit="°C"
-              guidance-type="body_temperature"
-              :min="35"
-              :max="42"
-              :step="0.1"
-              helper-text="Ear / temporal sensor"
-              @open-guidance="openGuidance"
-            />
+            <div
+              class="rounded-xl p-2 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['body_temperature']
+              }"
+            >
+              <VitalInputField
+                v-model="form.body_temperature"
+                label="Core Body Temp"
+                unit="°C"
+                guidance-type="body_temperature"
+                :min="35"
+                :max="42"
+                :step="0.1"
+                helper-text="Ear / temporal sensor"
+                @open-guidance="openGuidance"
+              />
+            </div>
 
             <!-- 4. Fasting Blood Glucose -->
-            <VitalInputField
-              v-model="form.blood_glucose"
-              label="Fasting Glucose"
-              unit="mg/dL"
-              guidance-type="blood_glucose"
-              :min="50"
-              :max="300"
-              helper-text="Capillary glucometer"
-              @open-guidance="openGuidance"
-            />
+            <div
+              class="rounded-xl p-2 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['blood_glucose']
+              }"
+            >
+              <VitalInputField
+                v-model="form.blood_glucose"
+                label="Fasting Glucose"
+                unit="mg/dL"
+                guidance-type="blood_glucose"
+                :min="50"
+                :max="300"
+                helper-text="Capillary glucometer"
+                @open-guidance="openGuidance"
+              />
+            </div>
           </div>
         </div>
 
@@ -431,17 +557,29 @@ const handleSubmit = async () => {
             2. Circadian Sleep & Psychological Readiness
           </h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <VitalInputField
-              v-model="form.sleep_hours"
-              label="Sleep Duration (Last 24h)"
-              unit="hrs"
-              :baseline="currentMember?.baselines?.target_sleep_hours"
-              :min="0"
-              :max="24"
-              :step="0.5"
-            />
+            <div
+              class="rounded-xl p-2 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['sleep_hours']
+              }"
+            >
+              <VitalInputField
+                v-model="form.sleep_hours"
+                label="Sleep Duration (Last 24h)"
+                unit="hrs"
+                :baseline="currentMember?.baselines?.target_sleep_hours"
+                :min="0"
+                :max="24"
+                :step="0.5"
+              />
+            </div>
 
-            <div class="space-y-1.5">
+            <div
+              class="space-y-1.5 rounded-xl p-2 transition-all duration-300"
+              :class="{
+                'ring-2 ring-emerald-400 bg-emerald-950/20 shadow-lg shadow-emerald-500/10': highlightedFields['mood_score']
+              }"
+            >
               <div class="flex items-center justify-between text-xs font-mono">
                 <label class="text-gray-300 font-medium">Perceived Mood & Stress (1 - 10)</label>
                 <span class="text-cyan-400 font-bold">{{ form.mood_score }} / 10</span>

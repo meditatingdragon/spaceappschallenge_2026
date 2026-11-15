@@ -9,14 +9,24 @@ from app.models.alert import HealthAlert
 from app.models.assessment import HealthAssessment
 from app.models.assistant import AssistantTurn
 from app.models.roster import Crew, CrewMember, Mission
+from app.models.telemetry import SleepEpochSummary
 from app.schemas.assistant import (
     ActionType,
     AssistantChatRequest,
     AssistantChatResponse,
+    BatchRecordVitalsPayload,
     DialogueRole,
     ToolAction,
 )
 from app.assistant.knowledge_base import lookup_hazard_guidance
+from app.assistant.vital_extractor import (
+    count_extracted_metrics,
+    extract_vitals_from_natural_language,
+    format_verbal_vitals_summary,
+    has_numeric_vitals,
+    is_checkup_initiation,
+    is_submission_intent,
+)
 from app.guidance.library import get_guidance_for_vital
 from app.services.roster_service import get_crew_member_by_id, get_mission_by_id
 
@@ -104,12 +114,23 @@ async def generate_assistant_response(
         )
         active_alerts = list(alerts_res.scalars().all())
 
+        epoch_res = await db.execute(
+            select(SleepEpochSummary)
+            .where(SleepEpochSummary.crew_member_id == member.id)
+            .order_by(SleepEpochSummary.sleep_window_end_met.desc())
+            .limit(1)
+        )
+        latest_epoch = epoch_res.scalars().first()
+    else:
+        latest_epoch = None
+
     latest_eva = next((a for a in assessments if a.assessment_type == "EVA"), None)
     latest_daily = next((a for a in assessments if a.assessment_type == "DAILY"), None)
     latest_fatigue = next((a for a in assessments if a.assessment_type == "FATIGUE"), None)
 
-    # Fetch recent turns for coaching session detection
+    # Fetch recent turns for coaching session and checkup flow detection
     active_coaching_payload = None
+    active_checkup_step = None
     if member:
         recent_turn_res = await db.execute(
             select(AssistantTurn)
@@ -123,16 +144,25 @@ async def generate_assistant_response(
         last_turn = recent_turn_res.scalars().first()
         if last_turn and last_turn.tool_actions:
             for act in last_turn.tool_actions:
-                if isinstance(act, dict) and act.get("action") == ActionType.COACHING_MODE.value and act.get("payload"):
-                    active_coaching_payload = act.get("payload")
-                    break
+                if isinstance(act, dict):
+                    if act.get("action") == ActionType.COACHING_MODE.value and act.get("payload"):
+                        active_coaching_payload = act.get("payload")
+                        break
+                    if act.get("payload") and isinstance(act.get("payload"), dict) and "checkup_step" in act["payload"]:
+                        active_checkup_step = act["payload"]["checkup_step"]
+                        break
+        if not active_checkup_step and last_turn and last_turn.transcript:
+            if "Step 1: Circadian & Mood" in last_turn.transcript:
+                active_checkup_step = 1
+            elif "Step 2: Resting Telemetry" in last_turn.transcript:
+                active_checkup_step = 2
+            elif "Step 3: Spaceflight Symptoms" in last_turn.transcript:
+                active_checkup_step = 3
 
     query_lower = payload.message.lower()
     tool_actions: List[ToolAction] = []
     status_summary = None
 
-    # Intent routing:
-    # 1. Spoken Numeric Vital Readings Extraction
     iop_match_1 = re.search(
         r"(?:right|od)\s*(?:eye)?\s*(?:is|reads|measures|:)?\s*([0-9]+(?:\.[0-9]+)?)"
         r".*?(?:left|os)\s*(?:eye)?\s*(?:is|reads|measures|:)?\s*([0-9]+(?:\.[0-9]+)?)",
@@ -162,7 +192,122 @@ async def generate_assistant_response(
             re.IGNORECASE,
         )
 
-    if iop_match_1 or iop_match_2:
+    # Intent routing:
+    # 0. Submission Intent Check
+    if is_submission_intent(query_lower):
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.SUBMIT_ASSESSMENT,
+                target="/assessments/daily",
+                payload={"trigger": "voice_submission"},
+            )
+        )
+        reply = f"{callsign}, evaluating telemetry and submitting daily health assessment now."
+        status_summary = "SUBMITTING"
+
+    # 1. Guided Checkup Interview Protocol
+    elif is_checkup_initiation(query_lower):
+        reply = (
+            f"Starting your daily health checkup, {callsign}. "
+            "Step 1: Circadian & Mood. How many hours of sleep did you get during your rest cycle, "
+            "and how would you rate your mood and alertness on a scale of 1 to 10?"
+        )
+        status_summary = "CHECKUP_STEP_1"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/daily",
+                payload={"checkup_step": 1},
+            )
+        )
+
+    elif active_checkup_step == 1:
+        extracted = extract_vitals_from_natural_language(payload.message)
+        if extracted:
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_VITALS,
+                    target="/assessments/daily",
+                    payload=extracted.model_dump(),
+                )
+            )
+            v_summary = format_verbal_vitals_summary(extracted, callsign).replace(" Recorded to daily assessment draft.", "")
+            reply = (
+                f"{v_summary}. "
+                "Step 2: Resting Telemetry. Please provide your resting pulse, blood pressure, "
+                "core temperature, and blood glucose."
+            )
+        else:
+            reply = (
+                "Step 2: Resting Telemetry. Please provide your resting pulse, blood pressure, "
+                "core temperature, and blood glucose."
+            )
+        status_summary = "CHECKUP_STEP_2"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/daily",
+                payload={"checkup_step": 2},
+            )
+        )
+
+    elif active_checkup_step == 2:
+        extracted = extract_vitals_from_natural_language(payload.message)
+        if extracted:
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_VITALS,
+                    target="/assessments/daily",
+                    payload=extracted.model_dump(),
+                )
+            )
+            v_summary = format_verbal_vitals_summary(extracted, callsign).replace(" Recorded to daily assessment draft.", "")
+            reply = (
+                f"{v_summary}. "
+                "Step 3: Spaceflight Symptoms. Are you experiencing any vision changes, headaches, "
+                "nausea, nasal congestion, or vestibular symptoms today?"
+            )
+        else:
+            reply = (
+                "Step 3: Spaceflight Symptoms. Are you experiencing any vision changes, headaches, "
+                "nausea, nasal congestion, or vestibular symptoms today?"
+            )
+        status_summary = "CHECKUP_STEP_3"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/daily",
+                payload={"checkup_step": 3},
+            )
+        )
+
+    elif active_checkup_step == 3:
+        extracted = extract_vitals_from_natural_language(payload.message)
+        if extracted and extracted.symptoms:
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_VITALS,
+                    target="/assessments/daily",
+                    payload=extracted.model_dump(),
+                )
+            )
+            symptom_note = f"Logged symptoms: {', '.join(extracted.symptoms)}."
+        else:
+            symptom_note = "No adverse symptoms reported."
+        reply = (
+            f"{symptom_note} All daily health telemetry parameters have been recorded. "
+            "Review your assessment draft on screen. Say 'submit assessment' when ready to finalize."
+        )
+        status_summary = "READY_TO_SUBMIT"
+        tool_actions.append(
+            ToolAction(
+                action=ActionType.NAVIGATE,
+                target="/assessments/daily",
+                payload={"checkup_step": 4},
+            )
+        )
+
+    elif iop_match_1 or iop_match_2:
         if iop_match_1:
             r_val = float(iop_match_1.group(1))
             l_val = float(iop_match_1.group(2))
@@ -223,24 +368,39 @@ async def generate_assistant_response(
             reply = f"Logged: SpO2 at {spo2_val:.1f}%. Arterial oxygen saturation is nominal."
             status_summary = "NOMINAL"
 
-    elif bp_match and (int(bp_match.group(1)) >= 70 and int(bp_match.group(2)) >= 40) and not any(k in query_lower for k in ("cleared", "spacewalk", "eva")):
-        sys_val = int(bp_match.group(1))
-        dia_val = int(bp_match.group(2))
-        tool_actions.append(
-            ToolAction(
-                action=ActionType.RECORD_VITAL,
-                target="",
-                payload={
-                    "vital_type": "blood_pressure",
-                    "data": {
-                        "systolic_bp": sys_val,
-                        "diastolic_bp": dia_val,
+    elif (compound_vitals := extract_vitals_from_natural_language(payload.message)) is not None and has_numeric_vitals(compound_vitals):
+        num_metrics = count_extracted_metrics(compound_vitals)
+        if (
+            num_metrics == 1
+            and compound_vitals.systolic_bp is not None
+            and "cuff" in query_lower
+            and not any(k in query_lower for k in ("cleared", "spacewalk", "eva"))
+        ):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.RECORD_VITAL,
+                    target="",
+                    payload={
+                        "vital_type": "blood_pressure",
+                        "data": {
+                            "systolic_bp": compound_vitals.systolic_bp,
+                            "diastolic_bp": compound_vitals.diastolic_bp,
+                        },
                     },
-                },
+                )
             )
-        )
-        reply = f"Logged: Blood pressure {sys_val}/{dia_val} mmHg. Recorded to daily assessment draft."
-        status_summary = "NOMINAL"
+            reply = f"Logged: Blood pressure {compound_vitals.systolic_bp}/{compound_vitals.diastolic_bp} mmHg. Recorded to daily assessment draft."
+            status_summary = "NOMINAL"
+        elif num_metrics > 0 and not any(k in query_lower for k in ("cleared", "spacewalk", "eva")):
+            tool_actions.append(
+                ToolAction(
+                    action=ActionType.BATCH_RECORD_VITALS,
+                    target="/assessments/daily",
+                    payload=compound_vitals.model_dump(),
+                )
+            )
+            reply = format_verbal_vitals_summary(compound_vitals, callsign)
+            status_summary = "NOMINAL"
 
     # 2. Multi-Turn Coaching Step Progression
     elif (active_coaching_payload and any(k in query_lower.split() for k in ("next", "ready", "done", "continue", "proceed", "finished", "ok"))) or (active_coaching_payload and any(k in query_lower for k in ("next step", "step done"))):
@@ -388,6 +548,46 @@ async def generate_assistant_response(
         )
 
     # 5. Intent routing:
+    # A0. Why EVA locked / restricted inquiry
+    elif re.search(r"(why.*(caution|not ready|locked|fail|eva|hold))", query_lower) or (
+        "why" in query_lower and any(w in query_lower for w in ("not ready", "locked", "caution", "disqualified"))
+    ):
+        sleep_h = None
+        if latest_epoch:
+            sleep_h = latest_epoch.total_sleep_hours
+        elif latest_eva and latest_eva.metrics:
+            sleep_h = latest_eva.metrics.get("sleep_last_24h")
+
+        if sleep_h is not None and float(sleep_h) < 6.0:
+            reply = (
+                f"Your EVA status is restricted due to objective wearable actigraphy: cumulative sleep was only {float(sleep_h):.1f} hours over the past cycle."
+            )
+        elif latest_eva and (latest_eva.limiting_factors or latest_eva.status != "READY"):
+            factors = ", ".join(latest_eva.limiting_factors or ["objective physiological thresholds"])
+            reply = f"Your EVA status is restricted ({latest_eva.status}). Limiting factors: {factors}."
+        else:
+            reply = f"{callsign}, your EVA clearance is currently nominal."
+        status_summary = latest_eva.status if latest_eva else "NOT_READY"
+        tool_actions.append(ToolAction(action=ActionType.NAVIGATE, target="/assessments/eva"))
+
+    # A1. Wearable Actigraphy & Sleep Metrics
+    elif re.search(r"(actigraphy|wearable|sleep metric|sleep efficiency|micro arousal|sleep debt)", query_lower):
+        if latest_epoch:
+            fatigue_val = f"{latest_fatigue.score:.1f}" if latest_fatigue else "85.0"
+            reply = (
+                f"Commander {callsign}, your latest wearable sleep summary indicates {latest_epoch.total_sleep_hours:.1f} hours of sleep "
+                f"with {latest_epoch.efficiency_percentage:.1f}% efficiency and {latest_epoch.total_micro_arousals} micro-arousals. "
+                f"Your composite fatigue score is {fatigue_val}/100."
+            )
+            status_summary = "READY" if latest_epoch.total_sleep_hours >= 6.0 else "CAUTION"
+        else:
+            reply = (
+                f"Commander {callsign}, no wearable sleep summary has been recorded yet for your profile. "
+                "Please sync your ARCHeR actigraphy sensor."
+            )
+            status_summary = "PENDING"
+        tool_actions.append(ToolAction(action=ActionType.NAVIGATE, target="/assessments/fatigue"))
+
     # A. EVA clearance
     elif any(k in query_lower for k in ("eva", "spacewalk", "airlock", "suit", "cleared")):
         if latest_eva:

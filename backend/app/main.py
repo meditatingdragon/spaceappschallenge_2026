@@ -15,6 +15,7 @@ from app.api import (
     missions_router,
     notifications_router,
     scenarios_router,
+    telemetry_router,
 )
 from app.core.config import settings
 from app.core.lifespan import lifespan
@@ -49,6 +50,7 @@ app.include_router(alerts_router)
 app.include_router(notifications_router)
 app.include_router(assistant_router)
 app.include_router(scenarios_router)
+app.include_router(telemetry_router)
 
 
 # RFC 7807 Exception Handlers

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HelpCircle, Minus, Plus } from "lucide-vue-next";
+import { HelpCircle } from "lucide-vue-next";
 
 interface Props {
   systolicValue: number | null;
@@ -45,38 +45,6 @@ const onDiastolicInput = (event: Event) => {
   const target = event.target as HTMLInputElement;
   const parsed = parseFloat(target.value);
   updateDiastolic(isNaN(parsed) ? (null as any) : parsed);
-};
-
-const stepDownSystolic = () => {
-  const current = (props.systolicValue === null || props.systolicValue === undefined || isNaN(props.systolicValue))
-    ? (props.baselineSystolic ?? 120)
-    : props.systolicValue;
-  const next = Math.max(70, current - 1);
-  updateSystolic(next);
-};
-
-const stepUpSystolic = () => {
-  const current = (props.systolicValue === null || props.systolicValue === undefined || isNaN(props.systolicValue))
-    ? (props.baselineSystolic ?? 120)
-    : props.systolicValue;
-  const next = Math.min(220, current + 1);
-  updateSystolic(next);
-};
-
-const stepDownDiastolic = () => {
-  const current = (props.diastolicValue === null || props.diastolicValue === undefined || isNaN(props.diastolicValue))
-    ? (props.baselineDiastolic ?? 80)
-    : props.diastolicValue;
-  const next = Math.max(40, current - 1);
-  updateDiastolic(next);
-};
-
-const stepUpDiastolic = () => {
-  const current = (props.diastolicValue === null || props.diastolicValue === undefined || isNaN(props.diastolicValue))
-    ? (props.baselineDiastolic ?? 80)
-    : props.diastolicValue;
-  const next = Math.min(140, current + 1);
-  updateDiastolic(next);
 };
 
 const isSystolicOutOfRange = computed(() => {
@@ -159,9 +127,9 @@ const bpDeltaStatus = computed(() => {
       </button>
     </div>
 
-    <!-- Dual Input Row with Steppers -->
+    <!-- Dual Numeric Input Row -->
     <div
-      class="flex items-center gap-1 p-1 rounded-lg border bg-space-bg transition-colors"
+      class="flex items-center gap-2 px-2.5 rounded-lg border bg-space-bg transition-colors h-10 shadow-sm"
       :class="[
         isIncoherent
           ? 'border-amber-500/80 bg-amber-950/10'
@@ -170,18 +138,8 @@ const bpDeltaStatus = computed(() => {
             : 'border-space-border focus-within:border-cyan-500/80'
       ]"
     >
-      <!-- Systolic Stepper & Input -->
-      <div class="relative flex items-center flex-1">
-        <button
-          type="button"
-          class="p-1.5 text-gray-400 hover:text-cyan-300 hover:bg-space-dark rounded-l border-y border-l border-space-border transition-colors disabled:opacity-40 cursor-pointer"
-          :disabled="systolicValue !== null && systolicValue !== undefined && systolicValue <= 70"
-          aria-label="Decrease systolic"
-          @click="stepDownSystolic"
-        >
-          <Minus class="w-3 h-3" />
-        </button>
-
+      <!-- Systolic Input -->
+      <div class="relative flex-1 h-full py-1">
         <input
           :value="systolicValue"
           type="number"
@@ -189,36 +147,16 @@ const bpDeltaStatus = computed(() => {
           max="220"
           step="1"
           placeholder="Sys"
-          class="w-full bg-space-dark/80 text-center py-1.5 px-1 text-sm text-gray-100 font-mono border-y border-space-border focus:border-cyan-400 focus:outline-hidden min-w-0"
+          class="w-full h-full bg-space-surface text-center px-1 text-base text-white font-mono font-bold rounded border border-space-border focus:border-cyan-400 focus:outline-hidden min-w-0 placeholder-gray-500 transition-colors"
           @input="onSystolicInput"
         />
-
-        <button
-          type="button"
-          class="p-1.5 text-gray-400 hover:text-cyan-300 hover:bg-space-dark rounded-r border-y border-r border-space-border transition-colors disabled:opacity-40 cursor-pointer"
-          :disabled="systolicValue !== null && systolicValue !== undefined && systolicValue >= 220"
-          aria-label="Increase systolic"
-          @click="stepUpSystolic"
-        >
-          <Plus class="w-3 h-3" />
-        </button>
       </div>
 
       <!-- Monospace slash divider -->
-      <span class="text-gray-400 font-mono font-bold text-sm px-0.5 select-none">/</span>
+      <span class="text-gray-400 font-mono font-bold text-base select-none shrink-0">/</span>
 
-      <!-- Diastolic Stepper & Input -->
-      <div class="relative flex items-center flex-1">
-        <button
-          type="button"
-          class="p-1.5 text-gray-400 hover:text-cyan-300 hover:bg-space-dark rounded-l border-y border-l border-space-border transition-colors disabled:opacity-40 cursor-pointer"
-          :disabled="diastolicValue !== null && diastolicValue !== undefined && diastolicValue <= 40"
-          aria-label="Decrease diastolic"
-          @click="stepDownDiastolic"
-        >
-          <Minus class="w-3 h-3" />
-        </button>
-
+      <!-- Diastolic Input -->
+      <div class="relative flex-1 h-full py-1">
         <input
           :value="diastolicValue"
           type="number"
@@ -226,23 +164,13 @@ const bpDeltaStatus = computed(() => {
           max="140"
           step="1"
           placeholder="Dia"
-          class="w-full bg-space-dark/80 text-center py-1.5 px-1 text-sm text-gray-100 font-mono border-y border-space-border focus:border-cyan-400 focus:outline-hidden min-w-0"
+          class="w-full h-full bg-space-surface text-center px-1 text-base text-white font-mono font-bold rounded border border-space-border focus:border-cyan-400 focus:outline-hidden min-w-0 placeholder-gray-500 transition-colors"
           @input="onDiastolicInput"
         />
-
-        <button
-          type="button"
-          class="p-1.5 text-gray-400 hover:text-cyan-300 hover:bg-space-dark rounded-r border-y border-r border-space-border transition-colors disabled:opacity-40 cursor-pointer"
-          :disabled="diastolicValue !== null && diastolicValue !== undefined && diastolicValue >= 140"
-          aria-label="Increase diastolic"
-          @click="stepUpDiastolic"
-        >
-          <Plus class="w-3 h-3" />
-        </button>
       </div>
 
       <!-- Unit Label -->
-      <span class="text-gray-500 font-mono text-xs pr-1 select-none shrink-0">mmHg</span>
+      <span class="text-gray-400 font-mono text-xs select-none shrink-0 font-medium">mmHg</span>
     </div>
 
     <!-- Coherence / Out of range alerts -->
@@ -257,14 +185,19 @@ const bpDeltaStatus = computed(() => {
     </div>
 
     <!-- Standardized Footer -->
-    <div class="flex items-center justify-between text-[10px] font-mono text-gray-500 pt-1">
-      <span class="truncate">{{ helperText }}</span>
-      <div v-if="baselineSystolic !== undefined && baselineDiastolic !== undefined" class="flex items-center gap-1.5 shrink-0">
-        <span>Base: {{ baselineSystolic }}/{{ baselineDiastolic }}</span>
+    <div class="flex items-center justify-between text-[10px] font-mono text-gray-500 pt-0.5 gap-1">
+      <span class="truncate text-gray-400" :title="helperText || 'Brachial arterial cuff'">
+        {{ helperText || "Arterial cuff" }}
+      </span>
+      <div
+        v-if="baselineSystolic !== undefined && baselineDiastolic !== undefined"
+        class="flex items-center gap-1 shrink-0"
+      >
+        <span class="text-gray-400">Base: {{ baselineSystolic }}/{{ baselineDiastolic }}</span>
         <span
           v-if="systolicDelta !== null && diastolicDelta !== null"
           :class="[
-            'px-1 py-0.2 rounded font-semibold',
+            'px-1.5 py-0.5 rounded font-semibold text-[10px]',
             bpDeltaStatus === 'divergent'
               ? 'bg-amber-950/80 text-amber-400 border border-amber-600/40'
               : 'bg-emerald-950/80 text-emerald-400 border border-emerald-600/40'

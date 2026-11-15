@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.alert import HealthAlert, Notification
 from app.models.assessment import HealthAssessment
 from app.models.roster import CrewMember
+from app.models.telemetry import ActigraphyTelemetry, SleepEpochSummary
 from app.schemas.alert import AlertSeverity, NotificationChannel
 
 
@@ -238,4 +239,140 @@ async def mark_all_notifications_read(db: AsyncSession, crew_member_id: UUID) ->
     result = await db.execute(stmt)
     await db.commit()
     return result.rowcount or 0
+
+
+async def evaluate_telemetry_alerts(
+    db: AsyncSession,
+    crew_member_id: UUID,
+    mission_id: UUID,
+    baselines: Dict[str, Any] | None = None,
+) -> tuple[int, int]:
+    baselines = baselines or {}
+    base_hr = baselines.get("resting_heart_rate", 70)
+
+    # 1. Fetch latest sleep epoch summary
+    epoch_res = await db.execute(
+        select(SleepEpochSummary)
+        .where(
+            SleepEpochSummary.crew_member_id == crew_member_id,
+            SleepEpochSummary.mission_id == mission_id,
+        )
+        .order_by(SleepEpochSummary.sleep_window_end_met.desc())
+        .limit(1)
+    )
+    latest_epoch = epoch_res.scalars().first()
+
+    # 2. Fetch recent actigraphy packets
+    telem_res = await db.execute(
+        select(ActigraphyTelemetry)
+        .where(
+            ActigraphyTelemetry.crew_member_id == crew_member_id,
+            ActigraphyTelemetry.mission_id == mission_id,
+        )
+        .order_by(ActigraphyTelemetry.timestamp_met.desc())
+        .limit(24)
+    )
+    recent_packets = list(telem_res.scalars().all())
+
+    candidate_alerts: List[Dict[str, Any]] = []
+
+    # Rule 1: Severe Sleep Debt (< 5.0h)
+    if latest_epoch and latest_epoch.total_sleep_hours < 5.0:
+        candidate_alerts.append({
+            "severity": AlertSeverity.CRITICAL.value,
+            "category": "FATIGUE",
+            "message": f"Wearable actigraphy records {latest_epoch.total_sleep_hours:.1f}h sleep in past cycle (<5.0h threshold). Critical fatigue risk.",
+            "recommended_action": "Mandate immediate 8-hour sleep recovery window before scheduled operational duty or EVA.",
+            "notif_title": "Critical Sleep Deficit Alert",
+            "notif_body": "Wearable actigraphy records < 5.0h sleep in past 24h. Safety-critical tasks and EVA clearance locked.",
+            "channel": NotificationChannel.VOICE.value,
+        })
+
+    # Rule 2: Circadian Phase Shift (> 2.5h)
+    if latest_epoch and latest_epoch.circadian_phase_shift_hours > 2.5:
+        candidate_alerts.append({
+            "severity": AlertSeverity.ELEVATED.value,
+            "category": "FATIGUE",
+            "message": f"Significant circadian phase shift detected ({latest_epoch.circadian_phase_shift_hours:.1f}h phase drift).",
+            "recommended_action": "Initiate targeted blue-enriched light therapy countermeasure to realign circadian rhythm.",
+            "notif_title": "Circadian Phase Shift Detected",
+            "notif_body": f"Circadian phase drift is {latest_epoch.circadian_phase_shift_hours:.1f} hours from flight schedule.",
+            "channel": NotificationChannel.UI.value,
+        })
+
+    # Rule 3: Resting Heart Rate Drift (> baseline * 1.20)
+    resting_packets = [
+        p for p in recent_packets
+        if p.estimated_state in ("NREM_SLEEP", "RESTING") and p.heart_rate_bpm is not None
+    ]
+    if resting_packets:
+        high_hr_pkt = next((p for p in resting_packets if p.heart_rate_bpm > (base_hr * 1.20)), None)
+        if high_hr_pkt:
+            candidate_alerts.append({
+                "severity": AlertSeverity.ELEVATED.value,
+                "category": "CARDIOVASCULAR",
+                "message": f"Wearable actigraphy detected resting heart rate drift ({high_hr_pkt.heart_rate_bpm} bpm vs {base_hr} bpm baseline).",
+                "recommended_action": "Increase targeted lower body negative pressure (LBNP) countermeasure protocol and recheck hydration.",
+                "notif_title": "Cardiovascular Drift Alert",
+                "notif_body": f"Resting heart rate ({high_hr_pkt.heart_rate_bpm} bpm) is >20% above nominal baseline ({base_hr} bpm).",
+                "channel": NotificationChannel.UI.value,
+            })
+
+    # Rule 4: Elevated Micro-Arousals (> 10)
+    if latest_epoch and latest_epoch.total_micro_arousals > 10:
+        candidate_alerts.append({
+            "severity": AlertSeverity.ADVISORY.value,
+            "category": "ECLSS_ATMOSPHERIC",
+            "message": f"Elevated sleep micro-arousals detected ({latest_epoch.total_micro_arousals} events) indicating atmospheric/CO2 disturbance.",
+            "recommended_action": "Inspect habitat CO2 scrubbers, airflow velocities, and cabin environmental telemetry.",
+            "notif_title": "Atmospheric Sleep Arousal Warning",
+            "notif_body": f"Frequent micro-arousals ({latest_epoch.total_micro_arousals}) detected during sleep period.",
+            "channel": NotificationChannel.UI.value,
+        })
+
+    alerts_count = 0
+    notifs_count = 0
+
+    for item in candidate_alerts:
+        # Check duplicate unacknowledged alert
+        existing = await db.execute(
+            select(HealthAlert).where(
+                HealthAlert.crew_member_id == crew_member_id,
+                HealthAlert.mission_id == mission_id,
+                HealthAlert.category == item["category"],
+                HealthAlert.severity == item["severity"],
+                HealthAlert.acknowledged == False,
+            )
+        )
+        if existing.scalars().first():
+            continue
+
+        alert = HealthAlert(
+            mission_id=mission_id,
+            crew_member_id=crew_member_id,
+            source_assessment_id=None,
+            severity=item["severity"],
+            category=item["category"],
+            message=item["message"],
+            recommended_action=item["recommended_action"],
+            acknowledged=False,
+        )
+        db.add(alert)
+        await db.flush()
+        alerts_count += 1
+
+        notification = Notification(
+            mission_id=mission_id,
+            crew_member_id=crew_member_id,
+            alert_id=alert.id,
+            title=item["notif_title"],
+            body=item["notif_body"],
+            channel=item["channel"],
+            is_read=False,
+        )
+        db.add(notification)
+        notifs_count += 1
+
+    return alerts_count, notifs_count
+
 

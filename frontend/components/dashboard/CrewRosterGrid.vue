@@ -1,10 +1,25 @@
 <script setup lang="ts">
 import { Users } from "lucide-vue-next";
 import type { AstronautTelemetrySummary } from "~/types/dashboard";
+import type { SyncStatus } from "~/types/telemetryStream";
 import AstronautStatusCard from "./AstronautStatusCard.vue";
 
-const props = defineProps<{
-  summaries: AstronautTelemetrySummary[];
+const props = withDefaults(
+  defineProps<{
+    summaries: AstronautTelemetrySummary[];
+    selectedMemberId?: string | null;
+    syncStatusMap?: Record<string, SyncStatus>;
+    sleepHoursMap?: Record<string, number>;
+  }>(),
+  {
+    selectedMemberId: null,
+    syncStatusMap: () => ({}),
+    sleepHoursMap: () => ({})
+  }
+);
+
+const emit = defineEmits<{
+  (e: "select", memberId: string): void;
 }>();
 
 const groupedByCrew = computed(() => {
@@ -40,6 +55,10 @@ const groupedByCrew = computed(() => {
           v-for="summary in members"
           :key="summary.crew_member_id"
           :summary="summary"
+          :is-selected="selectedMemberId === summary.crew_member_id"
+          :sync-status="syncStatusMap[summary.crew_member_id]"
+          :sleep-hours="sleepHoursMap[summary.crew_member_id]"
+          @select="(id) => emit('select', id)"
         />
       </div>
     </div>

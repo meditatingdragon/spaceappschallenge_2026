@@ -21,6 +21,9 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
+    url = config.get_main_option("sqlalchemy.url")
+    if url:
+        return url
     return settings.sync_database_url
 
 
@@ -32,7 +35,6 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        render_as_batch=True,  # Enables SQLite ALTER TABLE support
     )
 
     with context.begin_transaction():
@@ -54,7 +56,6 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            render_as_batch=True,  # Enables SQLite ALTER TABLE support
         )
 
         with context.begin_transaction():
