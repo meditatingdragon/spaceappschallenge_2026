@@ -45,8 +45,8 @@
       "title": "Pre-EVA Airlock Depressurization Checklist",
       "order_index": 1,
       "estimated_duration_hours": 1.5,
-      "assigned_role": "Commander",
-      "assigned_roles": ["Commander"],
+      "assigned_role": "COMMANDER",
+      "assigned_roles": ["COMMANDER"],
       "priority": "HIGH",
       "status": "PENDING",
       "phase": "LUNAR_SURFACE"
@@ -77,7 +77,7 @@
     {
       "name": "Commander Maya 'Nova' Lin",
       "callsign": "Nova",
-      "role": "Commander",
+      "role": "COMMANDER",
       "baselines": {
         "resting_heart_rate": 62,
         "blood_pressure_systolic": 118,

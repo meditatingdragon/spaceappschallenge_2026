@@ -1,9 +1,9 @@
 from __future__ import annotations
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 
 class MissionStatus(str, Enum):
@@ -26,6 +26,36 @@ class CrewMemberRole(str, Enum):
     FLIGHT_ENGINEER = "FLIGHT_ENGINEER"
     MISSION_SPECIALIST = "MISSION_SPECIALIST"
     PAYLOAD_SPECIALIST = "PAYLOAD_SPECIALIST"
+
+
+ROLE_NORMALIZATION_MAP = {
+    "COMMANDER": CrewMemberRole.COMMANDER,
+    "PILOT": CrewMemberRole.PILOT,
+    "FLIGHT_ENGINEER": CrewMemberRole.FLIGHT_ENGINEER,
+    "FLIGHT ENGINEER": CrewMemberRole.FLIGHT_ENGINEER,
+    "MISSION_SPECIALIST": CrewMemberRole.MISSION_SPECIALIST,
+    "MISSION SPECIALIST": CrewMemberRole.MISSION_SPECIALIST,
+    "SCIENCE_SPECIALIST": CrewMemberRole.MISSION_SPECIALIST,
+    "SCIENCE SPECIALIST": CrewMemberRole.MISSION_SPECIALIST,
+    "PAYLOAD_SPECIALIST": CrewMemberRole.PAYLOAD_SPECIALIST,
+    "PAYLOAD SPECIALIST": CrewMemberRole.PAYLOAD_SPECIALIST,
+}
+
+
+def normalize_crew_role(v: Any) -> Any:
+    if isinstance(v, CrewMemberRole):
+        return v
+    if isinstance(v, str):
+        cleaned = v.strip().upper().replace("-", "_")
+        if cleaned in ROLE_NORMALIZATION_MAP:
+            return ROLE_NORMALIZATION_MAP[cleaned]
+        under_cleaned = cleaned.replace(" ", "_")
+        if under_cleaned in ROLE_NORMALIZATION_MAP:
+            return ROLE_NORMALIZATION_MAP[under_cleaned]
+        for role in CrewMemberRole:
+            if role.value == under_cleaned:
+                return role
+    return v
 
 
 class BaselinesSchema(BaseModel):
@@ -75,6 +105,11 @@ class CrewMemberCreate(BaseModel):
     crew_id: Optional[UUID] = None
     baselines: BaselinesSchema
 
+    @field_validator("role", mode="before")
+    @classmethod
+    def validate_role(cls, v: Any) -> Any:
+        return normalize_crew_role(v)
+
 
 # Response Models
 class CrewMemberRead(BaseModel):
@@ -86,6 +121,11 @@ class CrewMemberRead(BaseModel):
     role: CrewMemberRole
     baselines: BaselinesSchema
     created_at: datetime
+
+    @field_validator("role", mode="before")
+    @classmethod
+    def validate_role(cls, v: Any) -> Any:
+        return normalize_crew_role(v)
 
 
 class CrewRead(BaseModel):
@@ -151,6 +191,11 @@ class AstronautTelemetrySummary(BaseModel):
     daily_assessment_completed: bool
     sync_status: Optional[str] = "ONLINE"
     latest_sleep_hours: Optional[float] = None
+
+    @field_validator("role", mode="before")
+    @classmethod
+    def validate_role(cls, v: Any) -> Any:
+        return normalize_crew_role(v)
 
 
 class PresetVitals(BaseModel):

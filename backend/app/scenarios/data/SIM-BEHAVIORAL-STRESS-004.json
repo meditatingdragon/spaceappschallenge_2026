@@ -45,8 +45,8 @@
       "title": "Supportive Psychological Rest & Private Comms Window",
       "order_index": 4,
       "estimated_duration_hours": 1.0,
-      "assigned_role": "Pilot",
-      "assigned_roles": ["Pilot"],
+      "assigned_role": "PILOT",
+      "assigned_roles": ["PILOT"],
       "priority": "MEDIUM",
       "status": "PENDING",
       "phase": "LUNAR_SURFACE"
@@ -62,7 +62,7 @@
     {
       "name": "Elena Vance",
       "callsign": "Falcon",
-      "role": "Pilot",
+      "role": "PILOT",
       "baselines": {
         "resting_heart_rate": 60,
         "blood_pressure_systolic": 115,

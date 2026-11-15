@@ -22,15 +22,38 @@ def upgrade() -> None:
     op.add_column("missions", sa.Column("simulated_met_seconds", sa.Integer(), nullable=True))
 
     # Backfill MET anchor data for existing active simulation missions (e.g. Artemis from 007)
-    op.execute(
-        sa.text("""
-            UPDATE missions
-            SET 
-                simulated_met_seconds = 482590,
-                launch_time = COALESCE(launch_time, NOW() - INTERVAL '482590 seconds')
-            WHERE status = 'ACTIVE' AND simulated_met_seconds IS NULL
-        """)
-    )
+    bind = op.get_bind()
+    if bind.dialect.name == "sqlite":
+        op.execute(
+            sa.text("""
+                UPDATE missions
+                SET 
+                    simulated_met_seconds = 482590,
+                    launch_time = datetime('now', '-482590 seconds')
+                WHERE status = 'ACTIVE' AND simulated_met_seconds IS NULL;
+            """)
+        )
+        op.execute(sa.text("UPDATE crew_members SET role = 'COMMANDER' WHERE UPPER(role) = 'COMMANDER';"))
+        op.execute(sa.text("UPDATE crew_members SET role = 'PILOT' WHERE UPPER(role) = 'PILOT';"))
+        op.execute(sa.text("UPDATE crew_members SET role = 'FLIGHT_ENGINEER' WHERE UPPER(REPLACE(role, ' ', '_')) = 'FLIGHT_ENGINEER';"))
+        op.execute(sa.text("UPDATE crew_members SET role = 'MISSION_SPECIALIST' WHERE UPPER(REPLACE(role, ' ', '_')) IN ('MISSION_SPECIALIST', 'SCIENCE_SPECIALIST');"))
+        op.execute(sa.text("UPDATE crew_members SET role = 'PAYLOAD_SPECIALIST' WHERE UPPER(REPLACE(role, ' ', '_')) = 'PAYLOAD_SPECIALIST';"))
+    else:
+        op.execute(
+            sa.text("""
+                UPDATE missions
+                SET 
+                    simulated_met_seconds = 482590,
+                    launch_time = COALESCE(launch_time, NOW() - INTERVAL '482590 seconds')
+                WHERE status = 'ACTIVE' AND simulated_met_seconds IS NULL;
+
+                UPDATE crew_members SET role = 'COMMANDER' WHERE UPPER(role) = 'COMMANDER';
+                UPDATE crew_members SET role = 'PILOT' WHERE UPPER(role) = 'PILOT';
+                UPDATE crew_members SET role = 'FLIGHT_ENGINEER' WHERE UPPER(REPLACE(role, ' ', '_')) = 'FLIGHT_ENGINEER';
+                UPDATE crew_members SET role = 'MISSION_SPECIALIST' WHERE UPPER(REPLACE(role, ' ', '_')) IN ('MISSION_SPECIALIST', 'SCIENCE_SPECIALIST');
+                UPDATE crew_members SET role = 'PAYLOAD_SPECIALIST' WHERE UPPER(REPLACE(role, ' ', '_')) = 'PAYLOAD_SPECIALIST';
+            """)
+        )
 
 
 def downgrade() -> None:

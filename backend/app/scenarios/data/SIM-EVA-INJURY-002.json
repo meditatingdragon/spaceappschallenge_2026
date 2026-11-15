@@ -45,8 +45,8 @@
       "title": "Shackleton Crater Regolith Core Drilling EVA-1",
       "order_index": 2,
       "estimated_duration_hours": 6.0,
-      "assigned_role": "Science Specialist",
-      "assigned_roles": ["Science Specialist"],
+      "assigned_role": "MISSION_SPECIALIST",
+      "assigned_roles": ["MISSION_SPECIALIST"],
       "priority": "HIGH",
       "status": "COMPLETED",
       "phase": "LUNAR_SURFACE"
@@ -62,7 +62,7 @@
     {
       "name": "Dr. Aris Thorne",
       "callsign": "Apex",
-      "role": "Science Specialist",
+      "role": "MISSION_SPECIALIST",
       "baselines": {
         "resting_heart_rate": 65,
         "blood_pressure_systolic": 120,

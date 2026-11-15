@@ -14,6 +14,7 @@ from app.models.mission_profile import (
     SpaceEnvironment,
 )
 from app.models.roster import Crew, CrewMember, Mission
+from app.schemas.roster import normalize_crew_role
 from app.scenarios.catalog import get_scenario_by_id, list_all_scenarios
 from app.scenarios.schemas import ScenarioManifest
 
@@ -267,11 +268,13 @@ class ScenarioSeedService:
                 member = m_res.scalars().first()
 
                 if not member:
+                    role_enum = normalize_crew_role(m_data.role)
+                    role_str = role_enum.value if hasattr(role_enum, "value") else str(role_enum)
                     member = CrewMember(
                         crew_id=crew.id,
                         name=m_data.name,
                         callsign=m_data.callsign,
-                        role=m_data.role,
+                        role=role_str,
                         baselines=m_data.baselines,
                     )
                     db.add(member)

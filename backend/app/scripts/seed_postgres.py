@@ -21,6 +21,7 @@ from app.models.mission_profile import (
 )
 from app.models.roster import Crew, CrewMember, Mission
 from app.models.telemetry import ActigraphyTelemetry, SleepEpochSummary
+from app.schemas.roster import normalize_crew_role
 
 logging.basicConfig(
     level=logging.INFO,
@@ -149,7 +150,7 @@ async def seed_from_json(session: AsyncSession, json_path: str, force: bool = Fa
                 crew_id=c_id,
                 name=item["name"],
                 callsign=item["callsign"],
-                role=item["role"],
+                role=getattr(normalize_crew_role(item["role"]), "value", str(item["role"])),
                 baselines=parse_json(item.get("baselines")) or {},
                 created_at=parse_dt(item.get("created_at")) or datetime.now(timezone.utc),
             )
