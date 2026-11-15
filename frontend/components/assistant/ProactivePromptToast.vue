@@ -40,7 +40,7 @@ const handleSpeak = () => {
       <div class="flex-1 space-y-1">
         <div class="flex items-center justify-between">
           <span class="text-xs font-mono font-semibold uppercase tracking-wider text-cyan-400">
-            AI Assistant Prompt
+            A.S.T.R.A. Prompt
           </span>
           <button
             class="text-gray-400 hover:text-white p-0.5 rounded transition-colors"

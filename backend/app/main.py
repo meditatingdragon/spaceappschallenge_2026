@@ -21,9 +21,9 @@ from app.core.config import settings
 from app.core.lifespan import lifespan
 
 app = FastAPI(
-    title="Crew Mission Health Monitoring API",
+    title="A.S.T.R.A. API",
     version="1.0.0",
-    description="Backend services for the NASA Space Apps Challenge 2026 Crew Health Monitoring Platform.",
+    description="Backend services for A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant) - NASA Space Apps Challenge 2026.",
     lifespan=lifespan,
 )
 

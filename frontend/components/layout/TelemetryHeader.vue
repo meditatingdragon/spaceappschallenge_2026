@@ -132,12 +132,17 @@ const onMissionChange = async (event: Event) => {
           <Orbit class="w-5 h-5 text-white" />
         </div>
         <div>
-          <span class="font-bold text-sm tracking-wider uppercase bg-gradient-to-r from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent">
-            Aegis Crew Health
-          </span>
-          <span class="hidden sm:inline-block ml-2 text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-space-surfaceLight text-cyan-400 border border-cyan-500/30">
-            NASA Space Apps
-          </span>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm tracking-wider uppercase bg-gradient-to-r from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent">
+              A.S.T.R.A.
+            </span>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-space-surfaceLight text-cyan-400 border border-cyan-500/30">
+              NASA Space Apps
+            </span>
+          </div>
+          <p class="hidden md:block text-[10px] font-mono text-gray-400 tracking-tight leading-none mt-0.5">
+            Autonomous Spaceflight Telemetry & Readiness Assistant
+          </p>
         </div>
       </NuxtLink>
 

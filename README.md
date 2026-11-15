@@ -1,11 +1,13 @@
-# 2026 NASA Space Apps Challenge — Crew Mission Health Monitoring AI Assistant
+# A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)
+
+### NASA Space Apps Challenge 2026
 
 [![NASA Space Apps Challenge 2026](https://img.shields.io/badge/NASA%20Space%20Apps-2026-blue.svg)](https://www.spaceappschallenge.org/2026/challenges/health-monitoring-software/)
 [![Target Stack](https://img.shields.io/badge/Stack-Nuxt%203%20%7C%20FastAPI%20%7C%20Docker-brightgreen.svg)](#system-architecture--tech-stack)
 [![Cloud Deployment](https://img.shields.io/badge/Deployed%20on-Render-46E3B7.svg)](render.yaml)
 
 > **Challenge:** [Create Health Monitoring Software for Astronauts on Space Missions](https://www.spaceappschallenge.org/2026/challenges/health-monitoring-software/)  
-> **The Solution:** An autonomous, environment-aware health monitoring, clinical readiness, and conversational voice AI assistant platform for astronauts on deep space exploration missions.
+> **The Solution:** **A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)** — An autonomous, environment-aware health monitoring, clinical readiness, and conversational voice AI assistant platform for astronauts on deep space exploration missions.
 
 ---
 
@@ -13,7 +15,7 @@
 
 During long-duration spaceflight—such as lunar exploration under the Artemis campaign or deep-space transit to Mars—crews face the **5 Hazards of Human Spaceflight** (NASA's **RIDGE** framework: Space Radiation, Isolation and Confinement, Distance from Earth, Altered Gravity, and Hostile Closed Environments). In deep space, real-time consultation with Earth-based flight surgeons is restricted by communication delays (up to 20–40 minutes round-trip), necessitating autonomous clinical decision-support systems.
 
-The **Crew Mission Health Monitoring AI Assistant** provides astronauts and flight surgeons with an intelligent operational platform combining:
+**A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)** provides astronauts and flight surgeons with an intelligent operational platform combining:
 
 - **Hierarchical Mission & Crew Administration** (`Mission -> Crew -> CrewMember`)
 - **Environmental Physics & ECLSS Life Support Profiling** (Thermal ranges, micrometeoroids, dust hazard, radiation, gravity, atmospheric composition)
@@ -31,13 +33,16 @@ The **Crew Mission Health Monitoring AI Assistant** provides astronauts and flig
 ## Current Application State & Key Features
 
 ### 1. Hierarchical Roster Management
+
 - **Mission Management:** Define mission phases (LEO Station, Lunar Orbit, Lunar Surface, Mars Transit, Mars Surface), operational status, comm delay, and duration.
 - **Crew Units:** Group crew members into operational units assigned to a specific mission (`Crew belongs to Mission`).
 - **Crew Members (Astronauts):** Individual astronaut profiles with roles (Commander, Flight Engineer, Science Specialist, Medical Officer), callsigns, and personalized baseline vitals (`Many CrewMembers belong to a Crew`).
 - **Context Inheritance:** Astronauts automatically inherit mission and ECLSS environmental parameters through their crew assignment.
 
 ### 2. Multi-Tab Mission Creation & Environmental Profiling
+
 A guided 5-tab mission initialization wizard:
+
 - **Tab 1: Space Environment:** Capture coordinates, ambient temperature ranges ($-180^\circ\text{C}$ to $+120^\circ\text{C}$), thermal gradients, micrometeoroid flux, regolith dust hazard index, radiation baseline ($mSv/\text{day}$), and fractional gravity ($0.0g$, $0.166g$, $0.376g$).
 - **Tab 2: Mission Duration Normalizer:** Stores duration as total integer hours in the database while providing reactive bidirectional conversion to human-friendly `days` and `hours`.
 - **Tab 3: Mission Tasks (Objectives):** Ordered operational milestones with role assignment, priority, duration, and execution status.
@@ -45,11 +50,13 @@ A guided 5-tab mission initialization wizard:
 - **Tab 5: ECLSS Configuration:** Cabin pressure ($kPa$), oxygen fraction ($O_2\%$), $CO_2$ partial pressure ($ppCO_2$), temperature, humidity, and closed-loop life-support descriptions.
 
 ### 3. Clinical Assessment & Scoring Engines
+
 - **Extravehicular Activity (EVA) Readiness:** Assesses pre-breathe blood pressure, heart rate, acute 24h/48h sleep debt, radiation dosimeter readings, joint pain, and **sinus block / ear fullness** (preventing tympanic barotrauma during suit depressurization to 4.3 psi). Outputs `READY`, `CAUTION`, or `NOT_READY`.
 - **Daily Health Assessment & SANS Detection:** Tracks daily vitals against personalized baselines. Specifically detects **Spaceflight Associated Neuro-ocular Syndrome (SANS)** symptom clustering (visual blurring combined with cephalic fluid shift / head fullness).
 - **Fatigue Readiness & Psychomotor Vigilance:** Calculates sleep debt, restfulness, and subjective fatigue, integrated with an in-browser **Reaction Time Tester** benchmarked against a 250 ms psychomotor vigilance standard.
 
 ### 4. Hands-Free Conversational Voice AI Assistant
+
 - **In-Page Voice Dictation Controllers:** Embedded `[ 🎙 Voice Dictation ]` toggle buttons in the Section 1 headers across `daily.vue`, `eva.vue`, and `fatigue.vue`, featuring animated red pulsing listening indicators and 2-second emerald/purple field highlight rings.
 - **Compound Speech Extraction Engine:** Parses unconstrained natural language speech into structured biometrics (HR, BP, sleep hours, dosimeter readings, barotrauma, joint pain, and reaction latency).
 - **Multi-Turn Checkup Protocols:** Guided conversational wizards walking astronauts through Daily Health, EVA Pre-Breathe, and Fatigue Alertness screenings.
@@ -58,6 +65,7 @@ A guided 5-tab mission initialization wizard:
 - **NASA HRP Clinical Grounding:** Answers questions on spaceflight radiation, microgravity fluid shifts, isolation, and habitat toxins with proactive health reminders.
 
 ### 5. Dynamic Secondary Clinical Protocols & Interactive Mapping
+
 - **SANS Ocular Protocol:** Bilateral rebound tonometry IOP ($mmHg$), near visual acuity, and Amsler grid scotoma screening.
 - **Respiratory Protocol:** Arterial oxygen saturation ($SpO_2\%$), respiratory rate, and perfusion index.
 - **Orthostatic Protocol:** Supine vs standing tilt table cardiovascular test ($\Delta HR$ and $\Delta BP$).
@@ -66,16 +74,19 @@ A guided 5-tab mission initialization wizard:
 - **Measurement Guide Modal:** Procedural step-by-step clinical guidance with microgravity technique tips and equipment checklists.
 
 ### 6. NASA ARCHeR Wearable Actigraphy & Real-Time Telemetry Ecosystem
+
 - **Continuous Actigraphy & PPG Telemetry Ingestion:** Ingests actigraphy activity counts, heart rate time-series, $SpO_2$, and body temperature packets.
 - **Sleep Epoch Analytics:** Calculates cumulative sleep debt, sleep efficiency percentage, micro-arousals, and sleep stage distributions.
 - **Interactive Visualizations:** Circular Sleep Epoch Gauge and multi-day Vital Trend Charts with actigraphy overlays.
 - **Telemetry Stream Simulator:** In-browser modal to inject live nominal, fatigue, and distress telemetry streams for testing.
 
 ### 7. Simulation Scenarios & Database Seeding
+
 - **Scenario Showcase Catalog:** Pre-configured clinical operational crisis scenarios (Artemis Lunar Base EVA, Mars Transit Solar Flare, SANS Cascade, Trajectory Burn Fatigue, ECLSS Scrubber Failure).
 - **One-Click Baseline Auto-Fill:** Instantly populates nominal telemetry baselines for rapid testing.
 
 ### 8. General Health Dashboard & Risk Alerting
+
 - Centralized mission, crew, and astronaut telemetry summary.
 - Real-time evaluation of vitals against NASA HRP hazard categories (`RADIATION`, `ALTERED_GRAVITY`, `SANS_NEURO_OCULAR`, `ISOLATION_CONFINEMENT`, `HOSTILE_CLOSED_ENVIRONMENT`, `CARDIOVASCULAR`, `COGNITIVE_PERFORMANCE`).
 - Multi-severity classifications: `NOMINAL`, `ADVISORY`, `ELEVATED`, `CRITICAL`.
@@ -174,7 +185,6 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ```text
 .
-├── Application Overview.md         # Comprehensive system documentation for Google Notebooks / NotebookLM
 ├── AGENTS.md                       # Root architecture rules & guidelines
 ├── docker-compose.yml              # Local multi-container Docker configuration
 ├── render.yaml                     # Render cloud deployment blueprint
@@ -212,41 +222,42 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## API Summary
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/healthz` | System liveness probe |
-| `GET` | `/readyz` | Database connectivity readiness probe |
-| `POST` | `/api/missions` | Create a mission (supports standard or full 5-tab profile) |
-| `GET` | `/api/missions` | List all missions |
-| `GET` | `/api/missions/{id}/profile` | Get full environmental, ECLSS, task & schedule profile |
-| `PUT` | `/api/missions/{id}/profile` | Update mission profile parameters |
-| `GET` | `/api/missions/{id}/tasks` | Get ordered mission tasks |
-| `GET` | `/api/missions/{id}/schedule-events` | Get timeline schedule events |
-| `POST` | `/api/missions/{id}/schedule-events/evaluate-screenings` | Trigger health screening checks against MET |
-| `POST` | `/api/crews` | Create an operational crew belonging to a mission |
-| `POST` | `/api/crew-members` | Create an astronaut profile belonging to a crew |
-| `GET` | `/api/missions/{id}/roster-telemetry` | Aggregated crew telemetry and alert summary |
-| `POST` | `/api/assessments/daily` | Submit Daily Health assessment with secondary protocols |
-| `POST` | `/api/assessments/eva` | Submit EVA Readiness clearance assessment |
-| `POST` | `/api/assessments/fatigue` | Submit Fatigue Readiness assessment |
-| `POST` | `/api/telemetry/stream` | Ingest real-time actigraphy/PPG telemetry packet |
-| `GET` | `/api/telemetry/actigraphy/summary` | Query latest sleep epoch summary and metrics |
-| `GET` | `/api/telemetry/trends` | Time-series telemetry trends for charts |
-| `GET` | `/api/telemetry/preset/{crew_member_id}` | Retrieve nominal baseline telemetry preset |
-| `GET` | `/api/scenarios/catalog` | List pre-configured operational spaceflight scenarios |
-| `POST` | `/api/scenarios/trigger/{scenario_id}` | Trigger a simulation scenario and inject state |
-| `GET` | `/api/alerts` | Query active health alerts |
-| `POST` | `/api/assistant/chat` | Conversational voice/text dialogue endpoint with tool actions |
-| `GET` | `/api/assistant/prompts` | Retrieve active proactive screening reminders |
+| Method | Endpoint                                                 | Description                                                   |
+| :----- | :------------------------------------------------------- | :------------------------------------------------------------ |
+| `GET`  | `/healthz`                                               | System liveness probe                                         |
+| `GET`  | `/readyz`                                                | Database connectivity readiness probe                         |
+| `POST` | `/api/missions`                                          | Create a mission (supports standard or full 5-tab profile)    |
+| `GET`  | `/api/missions`                                          | List all missions                                             |
+| `GET`  | `/api/missions/{id}/profile`                             | Get full environmental, ECLSS, task & schedule profile        |
+| `PUT`  | `/api/missions/{id}/profile`                             | Update mission profile parameters                             |
+| `GET`  | `/api/missions/{id}/tasks`                               | Get ordered mission tasks                                     |
+| `GET`  | `/api/missions/{id}/schedule-events`                     | Get timeline schedule events                                  |
+| `POST` | `/api/missions/{id}/schedule-events/evaluate-screenings` | Trigger health screening checks against MET                   |
+| `POST` | `/api/crews`                                             | Create an operational crew belonging to a mission             |
+| `POST` | `/api/crew-members`                                      | Create an astronaut profile belonging to a crew               |
+| `GET`  | `/api/missions/{id}/roster-telemetry`                    | Aggregated crew telemetry and alert summary                   |
+| `POST` | `/api/assessments/daily`                                 | Submit Daily Health assessment with secondary protocols       |
+| `POST` | `/api/assessments/eva`                                   | Submit EVA Readiness clearance assessment                     |
+| `POST` | `/api/assessments/fatigue`                               | Submit Fatigue Readiness assessment                           |
+| `POST` | `/api/telemetry/stream`                                  | Ingest real-time actigraphy/PPG telemetry packet              |
+| `GET`  | `/api/telemetry/actigraphy/summary`                      | Query latest sleep epoch summary and metrics                  |
+| `GET`  | `/api/telemetry/trends`                                  | Time-series telemetry trends for charts                       |
+| `GET`  | `/api/telemetry/preset/{crew_member_id}`                 | Retrieve nominal baseline telemetry preset                    |
+| `GET`  | `/api/scenarios/catalog`                                 | List pre-configured operational spaceflight scenarios         |
+| `POST` | `/api/scenarios/trigger/{scenario_id}`                   | Trigger a simulation scenario and inject state                |
+| `GET`  | `/api/alerts`                                            | Query active health alerts                                    |
+| `POST` | `/api/assistant/chat`                                    | Conversational voice/text dialogue endpoint with tool actions |
+| `GET`  | `/api/assistant/prompts`                                 | Retrieve active proactive screening reminders                 |
 
 ---
 
-## Documentation & References
+## Documentation & References, SI Use
 
-- [Application Overview.md](Application Overview.md) — Comprehensive technical and clinical specification formatted for upload to **Google Notebooks / NotebookLM** to ideate scenarios, generate pitch dialogues, and evaluate scientific edge cases.
+- Google Notebooks was used to sift through NASA sources related to health diagnosis and screening.
 - [AGENTS.md](AGENTS.md) — Root repository architecture, features, and engineering guidelines.
 - [backend/AGENTS.md](backend/AGENTS.md) — Backend sub-repository architecture, database migrations, and scoring engines.
 - [frontend/AGENTS.md](frontend/AGENTS.md) — Frontend sub-repository architecture, composables, stores, and UI conventions.
+- [Google Antigravity](https://antigravity.google/) was used to develop this codebase.
 
 ---
 

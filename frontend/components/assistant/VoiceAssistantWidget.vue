@@ -147,7 +147,7 @@ onMounted(() => {
       <button
         type="button"
         class="relative flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-600 text-white shadow-xl shadow-cyan-500/30 hover:scale-105 active:scale-95 transition-all focus:outline-none group"
-        :aria-label="isOpen ? 'Close Assistant' : 'Open Voice AI Assistant'"
+        :aria-label="isOpen ? 'Close A.S.T.R.A. Assistant' : 'Open A.S.T.R.A. Voice Assistant'"
         @click="isOpen = !isOpen"
       >
         <!-- Pulsing Ring -->
@@ -172,9 +172,9 @@ onMounted(() => {
           </div>
           <div>
             <h3 class="text-sm font-semibold text-white tracking-wide">
-              Aegis Health Assistant
+              A.S.T.R.A.
             </h3>
-            <p class="text-[11px] font-mono text-cyan-400 truncate max-w-[220px]">
+            <p class="text-[11px] font-mono text-cyan-400 truncate max-w-[220px]" title="Autonomous Spaceflight Telemetry & Readiness Assistant">
               {{ activeAstronautLabel }} • Clinical Support
             </p>
           </div>
@@ -266,7 +266,7 @@ onMounted(() => {
           :class="turn.role === 'USER' ? 'items-end' : 'items-start'"
         >
           <span class="text-[10px] font-mono text-gray-500 uppercase px-1">
-            {{ turn.role === 'USER' ? 'Astronaut' : 'Aegis Medical AI' }}
+            {{ turn.role === 'USER' ? 'Astronaut' : 'A.S.T.R.A.' }}
           </span>
           <div
             class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-sm"

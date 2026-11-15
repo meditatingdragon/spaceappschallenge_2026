@@ -1,7 +1,7 @@
 # Backend Sub-Repository Guidelines
 
 ## 1. Overview
-This sub-repository contains the FastAPI backend web application for the **Crew Mission Health Monitoring AI Assistant** (NASA Space Apps Challenge 2026). It powers clinical health scoring, environmental profiling, real-time actigraphy/PPG telemetry ingestion, conversational voice AI dialogue, automated risk alerting, and database seeding.
+This sub-repository contains the FastAPI backend web application for **A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)** (NASA Space Apps Challenge 2026). It powers clinical health scoring, environmental profiling, real-time actigraphy/PPG telemetry ingestion, conversational voice AI dialogue, automated risk alerting, and database seeding.
 
 ---
 

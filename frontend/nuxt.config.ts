@@ -14,11 +14,11 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: "Crew Mission Health Monitoring | NASA Space Apps",
+      title: "A.S.T.R.A. | Autonomous Spaceflight Telemetry & Readiness Assistant",
       meta: [
         { charset: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { name: "description", content: "Astronaut Health & Mission Readiness AI Assistant" }
+        { name: "description", content: "A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant) - NASA Space Apps Challenge 2026" }
       ],
       link: [
         { rel: "icon", type: "image/x-icon", href: "/favicon.ico" }

@@ -53,3 +53,10 @@ async def test_cors_headers(client: AsyncClient):
     response = await client.options("/api/missions", headers=headers)
     assert response.status_code == 200
     assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_app_metadata():
+    assert fastapi_app.title == "A.S.T.R.A. API"
+    assert "A.S.T.R.A." in fastapi_app.description
+    assert "Autonomous Spaceflight Telemetry & Readiness Assistant" in fastapi_app.description
+
