@@ -218,7 +218,7 @@ const sleepHoursMap = computed<Record<string, number>>(() => {
           <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': dashboardStore.isLoading || telemetryStore.isLoading }" />
         </button>
 
-        <!-- EPIC-006: Wearable Actigraphy Simulator Trigger Button (Subtle Utility Style) -->
+        <!-- Wearable Actigraphy Simulator Trigger Button (Subtle Utility Style) -->
         <button
           type="button"
           data-testid="simulate-telemetry-trigger-btn"

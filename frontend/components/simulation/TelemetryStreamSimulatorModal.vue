@@ -157,11 +157,8 @@ const handleSubmit = async () => {
             <Radio class="w-5 h-5 animate-pulse" />
           </div>
           <div>
-            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <h2 class="text-lg font-bold text-white">
               NASA ARCHeR Telemetry Stream Simulator
-              <span class="text-xs font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">
-                EPIC-006
-              </span>
             </h2>
             <p class="text-xs font-mono text-gray-400">
               Inject synthetic continuous tri-axial actigraphy & sleep epoch data
