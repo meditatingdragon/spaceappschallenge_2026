@@ -40,7 +40,7 @@ const isActive = (path: string) => {
 </script>
 
 <template>
-  <aside class="w-64 bg-space-surface border-r border-space-border flex flex-col shrink-0 min-h-[calc(100vh-4rem)]">
+  <aside class="w-64 bg-space-surface border-r border-space-border flex flex-col shrink-0 h-full">
     <div class="flex-1 py-4 px-3 space-y-6 overflow-y-auto">
       <div v-for="section in navSections" :key="section.title" class="space-y-1.5">
         <h3 class="px-3 text-[11px] font-mono uppercase tracking-wider text-gray-500 font-semibold">

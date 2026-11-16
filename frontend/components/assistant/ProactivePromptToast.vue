@@ -31,7 +31,7 @@ const handleSpeak = () => {
 <template>
   <div
     v-if="prompt"
-    class="fixed bottom-24 right-6 z-50 max-w-sm w-full bg-space-surface border border-cyan-500/50 shadow-2xl shadow-cyan-500/20 rounded-xl p-4 transition-all duration-300 animate-slide-up"
+    class="fixed bottom-28 right-6 z-50 max-w-sm w-full bg-space-surface border border-cyan-500/50 shadow-2xl shadow-cyan-500/20 rounded-xl p-4 transition-all duration-300 animate-slide-up"
   >
     <div class="flex items-start justify-between gap-3">
       <div class="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0">

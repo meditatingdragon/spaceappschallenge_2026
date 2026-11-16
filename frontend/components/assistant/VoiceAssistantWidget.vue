@@ -143,7 +143,7 @@ onMounted(() => {
     />
 
     <!-- Floating Orb Trigger (Bottom Right) -->
-    <div class="fixed bottom-6 right-6 z-40">
+    <div class="fixed bottom-12 right-6 z-40">
       <button
         type="button"
         class="relative flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-600 text-white shadow-xl shadow-cyan-500/30 hover:scale-105 active:scale-95 transition-all focus:outline-none group"
@@ -162,7 +162,7 @@ onMounted(() => {
     <!-- Assistant Modal / Sliding Panel -->
     <div
       v-if="isOpen"
-      class="fixed bottom-24 right-6 z-40 w-full max-w-md bg-space-surface border border-cyan-500/40 rounded-2xl shadow-2xl shadow-cyan-950/80 backdrop-blur-xl flex flex-col max-h-[640px] transition-all overflow-hidden"
+      class="fixed bottom-28 right-6 z-40 w-full max-w-md bg-space-surface border border-cyan-500/40 rounded-2xl shadow-2xl shadow-cyan-950/80 backdrop-blur-xl flex flex-col max-h-[640px] transition-all overflow-hidden"
     >
       <!-- Assistant Header -->
       <div class="p-4 bg-gradient-to-r from-space-surfaceLight to-space-surface border-b border-space-border flex items-center justify-between">

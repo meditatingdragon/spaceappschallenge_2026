@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import TelemetryHeader from "~/components/layout/TelemetryHeader.vue";
 import NavigationSidebar from "~/components/layout/NavigationSidebar.vue";
+import ApplicationFooter from "~/components/layout/ApplicationFooter.vue";
 import NotificationDrawer from "~/components/notifications/NotificationDrawer.vue";
 import VoiceAssistantWidget from "~/components/assistant/VoiceAssistantWidget.vue";
 import ActiveScenarioBanner from "~/components/simulation/ActiveScenarioBanner.vue";
@@ -38,6 +39,9 @@ onMounted(async () => {
         <slot />
       </main>
     </div>
+
+    <!-- Bottom Application Footer -->
+    <ApplicationFooter />
 
     <!-- Notification Drawer Slide-over -->
     <NotificationDrawer
