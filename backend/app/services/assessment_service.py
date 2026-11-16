@@ -16,7 +16,7 @@ from app.schemas.assessment import (
 )
 from app.scoring.eva_engine import evaluate_eva_readiness
 from app.scoring.daily_engine import evaluate_daily_health
-from app.scoring.fatigue_engine import evaluate_fatigue_readiness
+from app.scoring.fatigue_engine import evaluate_fatigue_readiness, generate_fatigue_recommendations
 from app.services.alert_service import process_assessment_alerts
 from app.services.roster_service import get_crew_member_by_id, get_mission_by_id
 
@@ -87,11 +87,19 @@ async def submit_fatigue_assessment(
         payload, member.baselines
     )
 
+    recommendations = generate_fatigue_recommendations(
+        readiness_status, limiting_factors, payload, member.baselines
+    )
+
+    metrics_dump = payload.model_dump(mode="json")
+    if recommendations:
+        metrics_dump["recommendations"] = recommendations
+
     assessment = HealthAssessment(
         crew_member_id=payload.crew_member_id,
         mission_id=payload.mission_id,
         assessment_type=AssessmentType.FATIGUE.value,
-        metrics=payload.model_dump(mode="json"),
+        metrics=metrics_dump,
         score=score,
         status=readiness_status.value,
         limiting_factors=limiting_factors,

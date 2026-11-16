@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Brain, ArrowRight, Moon, Zap, AlertCircle, Mic, MicOff } from "lucide-vue-next";
+import { Brain, ArrowRight, Moon, Zap, AlertCircle, AlertTriangle, RotateCcw, X, Mic, MicOff } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
 import { useVoiceAssistant } from "~/composables/useVoiceAssistant";
@@ -120,10 +120,41 @@ const sleepDebt = computed(() => {
   return diff > 0 ? diff.toFixed(1) : "0.0";
 });
 
+const handleRetestReaction = () => {
+  errorDetail.value = null;
+  triggerHighlight("reaction_time_ms");
+  if (typeof document !== "undefined") {
+    const el = document.getElementById("reaction-test-section");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  }
+};
+
+const handleResetReactionToNominal = () => {
+  form.reaction_time_ms = 250;
+  errorDetail.value = null;
+  triggerHighlight("reaction_time_ms");
+};
+
 const handleSubmit = async () => {
   if (!form.crew_member_id || !form.mission_id) {
     alert("Please select astronaut and mission.");
     return;
+  }
+
+  // Pre-submission client-side validation for reaction latency
+  if (form.reaction_time_ms !== null && form.reaction_time_ms !== undefined) {
+    if (form.reaction_time_ms > 2000) {
+      errorDetail.value = `Cognitive Reaction Latency Out of Bounds (${form.reaction_time_ms} ms): Value exceeds the 2,000 ms operational ceiling. In NASA PVT protocols, reaction times over 2,000 ms represent a trial timeout or distraction rather than a valid reaction latency. Please re-run the reaction test before submitting.`;
+      triggerHighlight("reaction_time_ms");
+      handleRetestReaction();
+      return;
+    }
+    if (form.reaction_time_ms < 100) {
+      errorDetail.value = `Reaction Latency Too Low (${form.reaction_time_ms} ms): Value is below physiological limit (<100 ms, false start). Please re-run the reaction test.`;
+      triggerHighlight("reaction_time_ms");
+      handleRetestReaction();
+      return;
+    }
   }
 
   await submitFatigue({ ...form });
@@ -158,8 +189,57 @@ const handleSubmit = async () => {
     <!-- Main Assessment Form -->
     <div class="bg-space-surface border border-space-border rounded-2xl p-6 shadow-xl space-y-6">
       <form class="space-y-6" @submit.prevent="handleSubmit">
-        <div v-if="errorDetail" class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-sm text-red-300">
-          {{ errorDetail }}
+        <!-- Human-Readable Aerospace Error / Notice Banner -->
+        <div
+          v-if="errorDetail"
+          class="p-4 rounded-xl bg-red-950/60 border border-red-500/50 shadow-lg shadow-red-950/40 space-y-3"
+          role="alert"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="p-2 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30 shrink-0 mt-0.5">
+                <AlertCircle class="w-5 h-5" />
+              </div>
+              <div class="space-y-1">
+                <h4 class="text-sm font-semibold text-red-200">
+                  Assessment Telemetry Validation Notice
+                </h4>
+                <p class="text-xs text-red-300/90 whitespace-pre-line leading-relaxed">
+                  {{ errorDetail }}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="text-red-400 hover:text-red-200 transition-colors p-1"
+              title="Dismiss notification"
+              @click="errorDetail = null"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <!-- Contextual Quick Action if reaction latency is out of bounds -->
+          <div
+            v-if="form.reaction_time_ms && form.reaction_time_ms > 2000"
+            class="flex flex-wrap items-center gap-2 pt-2 border-t border-red-500/20"
+          >
+            <button
+              type="button"
+              class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow"
+              @click="handleRetestReaction"
+            >
+              <RotateCcw class="w-3.5 h-3.5" />
+              Retake Reaction Test
+            </button>
+            <button
+              type="button"
+              class="px-3 py-1.5 rounded-lg bg-space-bg hover:bg-space-surface border border-space-border text-gray-300 hover:text-white text-xs font-mono transition-colors"
+              @click="handleResetReactionToNominal"
+            >
+              Reset to Baseline (250 ms)
+            </button>
+          </div>
         </div>
 
         <!-- Astronaut & Mission Selectors -->
@@ -301,11 +381,20 @@ const handleSubmit = async () => {
         </div>
 
         <!-- Interactive Reaction Latency Test -->
-        <div class="pt-4 border-t border-space-border space-y-3">
-          <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold flex items-center gap-1.5">
-            <Zap class="w-4 h-4" />
-            2. Psychomotor Vigilance & Latency Assessment
-          </h3>
+        <div id="reaction-test-section" class="pt-4 border-t border-space-border space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold flex items-center gap-1.5">
+              <Zap class="w-4 h-4" />
+              2. Psychomotor Vigilance & Latency Assessment
+            </h3>
+            <span
+              v-if="form.reaction_time_ms && form.reaction_time_ms > 2000"
+              class="px-2 py-0.5 rounded text-[11px] font-mono bg-red-950/80 border border-red-500/70 text-red-300 flex items-center gap-1"
+            >
+              <AlertCircle class="w-3 h-3" />
+              Invalid Latency: {{ form.reaction_time_ms }} ms (> 2,000 ms)
+            </span>
+          </div>
           <div
             class="rounded-xl p-1 transition-all duration-300"
             :class="{

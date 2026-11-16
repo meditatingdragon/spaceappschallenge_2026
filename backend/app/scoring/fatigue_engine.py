@@ -91,3 +91,73 @@ def evaluate_fatigue_readiness(
         status = ReadinessStatus.NOT_READY
 
     return score, status, limiting_factors, sorted(list(set(hrp_tags)))
+
+
+def generate_fatigue_recommendations(
+    status: ReadinessStatus,
+    limiting_factors: list[str],
+    data: FatigueCheckInput,
+    baselines: Dict[str, Any] | None = None,
+) -> list[str]:
+    """Generates NASA HRP fatigue countermeasures and clinical recovery recommendations
+
+    tailored to the astronaut's sleep debt, psychomotor latency, and subjective strain.
+    """
+    recs: list[str] = []
+    baselines = baselines or {}
+    target_sleep = baselines.get("target_sleep_hours", 8.0)
+    sleep_debt = max(0.0, target_sleep - data.sleep_hours_logged)
+
+    if status in (ReadinessStatus.NOT_READY, ReadinessStatus.CAUTION):
+        # 1. Sleep Debt & Circadian Extension
+        if sleep_debt >= 2.0 or data.sleep_hours_logged <= 5.5:
+            recs.append(
+                f"Schedule a priority 90-minute sleep extension or 45-minute tactical recovery nap in Crew Sleep Quarters (target: eliminate {sleep_debt:.1f}h debt)."
+            )
+            recs.append(
+                "Enforce full acoustic dampening and 100% light-blocked sleep quarters enclosure to facilitate restorative slow-wave delta sleep."
+            )
+        elif sleep_debt >= 1.0:
+            recs.append(
+                f"Extend upcoming primary rest cycle by 60 minutes to resolve mild circadian debt ({sleep_debt:.1f}h)."
+            )
+
+        # 2. Sleep Quality & ECLSS Environmental Adjustments
+        if data.sleep_quality_rating <= 5:
+            recs.append(
+                "Verify Crew Sleep Quarters ECLSS climate parameters (target: 19°C – 21°C, relative humidity 40% – 50%) to reduce restless micro-arousals."
+            )
+            recs.append(
+                "Engage in 20 minutes of pre-sleep passive relaxation or audio-guided decompression to down-regulate sympathetic arousal."
+            )
+
+        # 3. Psychomotor Latency & Operational Workload Throttling
+        if data.reaction_time_ms is not None and data.reaction_time_ms > 400:
+            recs.append(
+                "Operational Task Restriction: Stand down from high-consequence flight activities (EVA prep, manual docking, robotic arm operation) until PVT latency recovers to <350 ms."
+            )
+            recs.append(
+                "Implement mandatory cross-crew dual verification for all technical checklists and telemetry configurations."
+            )
+
+        # 4. Subjective Fatigue & Tactical Alertness Management
+        if data.subjective_fatigue >= 7:
+            recs.append(
+                "Tactical Alertness Management: If active duty is unavoidable, administer 100–200 mg tactical caffeine with a strict 6-hour pre-sleep washout window."
+            )
+            recs.append(
+                "Re-assign non-essential scheduled mission tasks to crew peers to lower cumulative cognitive strain."
+            )
+
+        # 5. Circadian Resynchronization & Microgravity Physiology
+        recs.append(
+            "Expose eyes to 30 minutes of 460–480 nm blue-enriched light therapy (1,000 lux) upon waking to accelerate melatonin suppression and circadian alignment."
+        )
+        recs.append(
+            "Maintain minimum 2.5 L daily microgravity electrolyte fluid intake to mitigate cephalic fluid shift fatigue."
+        )
+    else:
+        recs.append("Readiness nominal. Maintain current sleep hygiene and scheduled circadian rest intervals.")
+        recs.append("Continue regular baseline hydration and scheduled cardiovascular countermeasure workouts.")
+
+    return recs

@@ -7,6 +7,7 @@ import type {
   TelemetryPresetResponse
 } from "~/types/assessment";
 import { useRosterStore } from "~/stores/rosterStore";
+import { formatApiErrorMessage } from "~/utils/errorFormatter";
 
 export const useAssessments = () => {
   const { fetchApi } = useApiClient();
@@ -54,7 +55,7 @@ export const useAssessments = () => {
       latestResult.value = res;
       return res;
     } catch (err: any) {
-      errorDetail.value = err?.data?.detail || err.message || "Failed to submit EVA assessment";
+      errorDetail.value = formatApiErrorMessage(err);
       throw err;
     } finally {
       isSubmitting.value = false;
@@ -72,7 +73,7 @@ export const useAssessments = () => {
       latestResult.value = res;
       return res;
     } catch (err: any) {
-      errorDetail.value = err?.data?.detail || err.message || "Failed to submit daily assessment";
+      errorDetail.value = formatApiErrorMessage(err);
       throw err;
     } finally {
       isSubmitting.value = false;
@@ -90,7 +91,7 @@ export const useAssessments = () => {
       latestResult.value = res;
       return res;
     } catch (err: any) {
-      errorDetail.value = err?.data?.detail || err.message || "Failed to submit fatigue assessment";
+      errorDetail.value = formatApiErrorMessage(err);
       throw err;
     } finally {
       isSubmitting.value = false;

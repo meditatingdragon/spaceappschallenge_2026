@@ -34,4 +34,31 @@ describe("ReactionTimeTester.vue", () => {
     expect(wrapper.text()).toContain("False Start! Tapped too early.");
     vi.useRealTimers();
   });
+
+  it("shows invalid timeout warning and retake button when reaction time exceeds 2000 ms", async () => {
+    const wrapper = mount(ReactionTimeTester, {
+      props: {
+        modelValue: 8418
+      }
+    });
+
+    // Should indicate the value is out of bounds
+    expect(wrapper.text()).toContain("Invalid: > 2,000 ms");
+    expect(wrapper.text()).toContain("8418 ms");
+  });
+
+  it("allows resetting out-of-bounds value to benchmark 250 ms", async () => {
+    const wrapper = mount(ReactionTimeTester, {
+      props: {
+        modelValue: 3500
+      }
+    });
+
+    const resetBtn = wrapper.findAll("button").find(b => b.text().includes("Reset to 250 ms"));
+    expect(resetBtn).toBeDefined();
+    await resetBtn!.trigger("click");
+
+    expect(wrapper.emitted("update:modelValue")).toBeTruthy();
+    expect(wrapper.emitted("update:modelValue")![0]).toEqual([250]);
+  });
 });

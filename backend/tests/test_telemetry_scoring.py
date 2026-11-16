@@ -4,7 +4,7 @@ import pytest
 from httpx import AsyncClient
 from app.schemas.assessment import EVACheckInput, FatigueCheckInput, ReadinessStatus
 from app.scoring.eva_engine import evaluate_eva_readiness
-from app.scoring.fatigue_engine import evaluate_fatigue_readiness
+from app.scoring.fatigue_engine import evaluate_fatigue_readiness, generate_fatigue_recommendations
 
 
 @pytest.fixture
@@ -92,6 +92,31 @@ def test_actigraphy_fatigue_scoring():
     assert any("Sleep fragmentation" in f for f in limiting_imp)
     assert any("sleep efficiency" in f for f in limiting_imp)
     assert "COGNITIVE_PERFORMANCE" in tags_imp
+
+
+def test_fatigue_recommendations_generation():
+    dummy_member_id = uuid.uuid4()
+    dummy_mission_id = uuid.uuid4()
+    # Impaired astronaut with 4.5h sleep (3.5h sleep debt), reaction time 550ms, fatigue 8
+    fatigued_input = FatigueCheckInput(
+        crew_member_id=dummy_member_id,
+        mission_id=dummy_mission_id,
+        sleep_hours_logged=4.5,
+        sleep_quality_rating=3,
+        subjective_fatigue=8,
+        reaction_time_ms=550,
+    )
+    baselines = {"target_sleep_hours": 8.0}
+    score, status, limiting, tags = evaluate_fatigue_readiness(fatigued_input, baselines=baselines)
+    assert status == ReadinessStatus.NOT_READY
+
+    recs = generate_fatigue_recommendations(status, limiting, fatigued_input, baselines=baselines)
+    assert len(recs) >= 3
+    # Verify sleep recovery, operational throttling, and light therapy recommendations are present
+    assert any("sleep extension" in r.lower() or "nap" in r.lower() for r in recs)
+    assert any("stand down" in r.lower() or "restriction" in r.lower() for r in recs)
+    assert any("light therapy" in r.lower() for r in recs)
+    assert any("caffeine" in r.lower() for r in recs)
 
 
 def test_pre_eva_lockout():

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HeartPulse, CheckCircle, ArrowRight, Activity, Layers, ListChecks, BookOpen, Zap, Mic, MicOff } from "lucide-vue-next";
+import { HeartPulse, CheckCircle, ArrowRight, Activity, Layers, ListChecks, BookOpen, Zap, AlertCircle, X, Mic, MicOff } from "lucide-vue-next";
 import { useRosterStore } from "~/stores/rosterStore";
 import { useAssessments } from "~/composables/useAssessments";
 import { useVoiceAssistant } from "~/composables/useVoiceAssistant";
@@ -386,8 +386,32 @@ const handleSubmit = async () => {
     <!-- Main Assessment Form -->
     <div class="bg-space-surface border border-space-border rounded-2xl p-6 shadow-xl space-y-6">
       <form class="space-y-6" @submit.prevent="handleSubmit">
-        <div v-if="errorDetail" class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-sm text-red-300">
-          {{ errorDetail }}
+        <div
+          v-if="errorDetail"
+          class="p-4 rounded-xl bg-red-950/60 border border-red-500/50 shadow-lg shadow-red-950/40 flex items-start justify-between gap-3"
+          role="alert"
+        >
+          <div class="flex items-start gap-3">
+            <div class="p-2 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30 shrink-0 mt-0.5">
+              <AlertCircle class="w-5 h-5" />
+            </div>
+            <div class="space-y-1">
+              <h4 class="text-sm font-semibold text-red-200">
+                Assessment Telemetry Validation Notice
+              </h4>
+              <p class="text-xs text-red-300/90 whitespace-pre-line leading-relaxed">
+                {{ errorDetail }}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="text-red-400 hover:text-red-200 transition-colors p-1"
+            title="Dismiss notification"
+            @click="errorDetail = null"
+          >
+            <X class="w-4 h-4" />
+          </button>
         </div>
 
         <!-- Astronaut & Mission Selectors -->

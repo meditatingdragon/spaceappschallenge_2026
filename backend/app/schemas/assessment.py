@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 from app.schemas.roster import PresetVitals, TelemetryPresetResponse
 
 
@@ -115,6 +115,13 @@ class AssessmentResponse(BaseModel):
     limiting_factors: List[str]
     hrp_risk_tags: List[str]
     submitted_at: datetime
+
+    @computed_field
+    @property
+    def recommendations(self) -> List[str]:
+        if isinstance(self.metrics, dict) and "recommendations" in self.metrics:
+            return list(self.metrics["recommendations"])
+        return []
 
 
 class AssessmentSummary(BaseModel):

@@ -124,4 +124,6 @@ export interface AssessmentResult {
   limiting_factors: string[];
   hrp_risk_tags: string[];
   submitted_at: string;
+  recommendations?: string[];
+  metrics?: Record<string, any>;
 }
