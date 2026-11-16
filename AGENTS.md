@@ -1,7 +1,7 @@
 # Space Apps Challenge 2026 — Project Rules & Guidelines
 
 **Challenge**: Create Health Monitoring Software for Astronauts on Space Missions  
-**The Solution**: A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)  
+**The Solution**: A.S.T.R.A. (Autonomous Spaceflight Telehealth & Readiness Assistant)  
 
 ---
 

@@ -1,4 +1,4 @@
-# A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)
+# A.S.T.R.A. (Autonomous Spaceflight Telehealth & Readiness Assistant)
 
 ### NASA Space Apps Challenge 2026
 
@@ -7,7 +7,7 @@
 [![Cloud Deployment](https://img.shields.io/badge/Deployed%20on-Render-46E3B7.svg)](render.yaml)
 
 > **Challenge:** [Create Health Monitoring Software for Astronauts on Space Missions](https://www.spaceappschallenge.org/2026/challenges/health-monitoring-software/)  
-> **The Solution:** **A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)** — An autonomous, environment-aware health monitoring, clinical readiness, and conversational voice AI assistant platform for astronauts on deep space exploration missions.
+> **The Solution:** **A.S.T.R.A. (Autonomous Spaceflight Telehealth & Readiness Assistant)** — An autonomous, environment-aware health monitoring, clinical readiness, and conversational voice AI assistant platform for astronauts on deep space exploration missions.
 
 ---
 
@@ -15,7 +15,7 @@
 
 During long-duration spaceflight—such as lunar exploration under the Artemis campaign or deep-space transit to Mars—crews face the **5 Hazards of Human Spaceflight** (NASA's **RIDGE** framework: Space Radiation, Isolation and Confinement, Distance from Earth, Altered Gravity, and Hostile Closed Environments). In deep space, real-time consultation with Earth-based flight surgeons is restricted by communication delays (up to 20–40 minutes round-trip), necessitating autonomous clinical decision-support systems.
 
-**A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)** provides astronauts and flight surgeons with an intelligent operational platform combining:
+**A.S.T.R.A. (Autonomous Spaceflight Telehealth & Readiness Assistant)** provides astronauts and flight surgeons with an intelligent operational platform combining:
 
 - **Hierarchical Mission & Crew Administration** (`Mission -> Crew -> CrewMember`)
 - **Environmental Physics & ECLSS Life Support Profiling** (Thermal ranges, micrometeoroids, dust hazard, radiation, gravity, atmospheric composition)

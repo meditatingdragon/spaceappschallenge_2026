@@ -23,7 +23,7 @@ from app.core.lifespan import lifespan
 app = FastAPI(
     title="A.S.T.R.A. API",
     version="1.0.0",
-    description="Backend services for A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant) - NASA Space Apps Challenge 2026.",
+    description="Backend services for A.S.T.R.A. (Autonomous Spaceflight Telehealth & Readiness Assistant) - NASA Space Apps Challenge 2026.",
     lifespan=lifespan,
 )
 

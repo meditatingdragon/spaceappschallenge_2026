@@ -58,5 +58,5 @@ async def test_cors_headers(client: AsyncClient):
 def test_app_metadata():
     assert fastapi_app.title == "A.S.T.R.A. API"
     assert "A.S.T.R.A." in fastapi_app.description
-    assert "Autonomous Spaceflight Telemetry & Readiness Assistant" in fastapi_app.description
+    assert "Autonomous Spaceflight Telehealth & Readiness Assistant" in fastapi_app.description
 

@@ -1,7 +1,7 @@
 # Frontend Sub-Repository Guidelines
 
 ## 1. Overview
-This sub-repository contains the frontend web application for **A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant)** (NASA Space Apps Challenge 2026). It delivers an intuitive, responsive, and accessible telemetry dashboard, guided multi-tab mission profiling, interactive clinical assessment workflows with hands-free voice dictation, wearable actigraphy visualizations, and spaceflight simulation tools.
+This sub-repository contains the frontend web application for **A.S.T.R.A. (Autonomous Spaceflight Telehealth & Readiness Assistant)** (NASA Space Apps Challenge 2026). It delivers an intuitive, responsive, and accessible telemetry dashboard, guided multi-tab mission profiling, interactive clinical assessment workflows with hands-free voice dictation, wearable actigraphy visualizations, and spaceflight simulation tools.
 
 ---
 

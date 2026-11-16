@@ -174,7 +174,7 @@ onMounted(() => {
             <h3 class="text-sm font-semibold text-white tracking-wide">
               A.S.T.R.A.
             </h3>
-            <p class="text-[11px] font-mono text-cyan-400 truncate max-w-[220px]" title="Autonomous Spaceflight Telemetry & Readiness Assistant">
+            <p class="text-[11px] font-mono text-cyan-400 truncate max-w-[220px]" title="Autonomous Spaceflight Telehealth & Readiness Assistant">
               {{ activeAstronautLabel }} • Clinical Support
             </p>
           </div>

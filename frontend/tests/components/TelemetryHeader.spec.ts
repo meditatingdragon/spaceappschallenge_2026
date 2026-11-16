@@ -28,7 +28,7 @@ describe("TelemetryHeader.vue - Mission-Anchored MET Clock", () => {
   it("displays A.S.T.R.A. branding and full acronym title", () => {
     const wrapper = mount(TelemetryHeader, stubOptions);
     expect(wrapper.text()).toContain("A.S.T.R.A.");
-    expect(wrapper.text()).toContain("Autonomous Spaceflight Telemetry & Readiness Assistant");
+    expect(wrapper.text()).toContain("Autonomous Spaceflight Telehealth & Readiness Assistant");
   });
 
   it("displays 'MET T-00:00:00' when active mission is PLANNED or null", () => {

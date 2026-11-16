@@ -141,7 +141,7 @@ const onMissionChange = async (event: Event) => {
             </span>
           </div>
           <p class="hidden md:block text-[10px] font-mono text-gray-400 tracking-tight leading-none mt-0.5">
-            Autonomous Spaceflight Telemetry & Readiness Assistant
+            Autonomous Spaceflight Telehealth & Readiness Assistant
           </p>
         </div>
       </NuxtLink>

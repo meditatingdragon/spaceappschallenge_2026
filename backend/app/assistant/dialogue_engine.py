@@ -1009,7 +1009,7 @@ async def generate_assistant_response(
     else:
         status_summary = "STANDBY"
         reply = (
-            f"Greetings {role} {callsign}. I am A.S.T.R.A. (Autonomous Spaceflight Telemetry & Readiness Assistant) for {mission_name}. "
+            f"Greetings {role} {callsign}. I am A.S.T.R.A. (Autonomous Spaceflight Telehealth & Readiness Assistant) for {mission_name}. "
             "I can assist with EVA clearance checks, daily vital telemetry, fatigue screening, and NASA HRP hazard mitigations. "
             "How can I assist your health protocol today?"
         )
