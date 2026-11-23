@@ -265,3 +265,60 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 - Grounded in NASA Human Research Program (HRP) literature, Human Research Roadmap (HRR), and Canadian Space Agency (CSA) operational medicine frameworks.
 - **Hackathon Prototype Notice:** _This software is an operational prototype built for the 2026 NASA Space Apps Challenge. It provides clinical decision-support simulations and does not serve as a certified medical diagnostic device._
+
+## Screenshots
+
+### 1. Operational Telemetry & Health Monitoring Dashboard
+Overview of crew health status, Mission Elapsed Time (MET), active clinical alerts, baseline metrics, and quick action triage.
+
+![Operational Telemetry & Health Monitoring Dashboard](screenshots/dashboard.png)
+
+---
+
+### 2. NASA ARCHeR Wearable Telemetry & Vital Trends
+Continuous photoplethysmography (PPG) vitals tracking, actigraphy sleep epoch analysis (deep/light/REM sleep debt), and multi-day telemetry trend overlays.
+
+![NASA ARCHeR Wearable Telemetry & Vital Trends](screenshots/vitals_archer_data.png)
+
+---
+
+### 3. Mission Environmental Physics & Conversational Voice AI Assistant
+Multi-tab mission creation and environmental physics configuration (radiation baseline, microgravity, ECLSS atmospheric balance) alongside the hands-free conversational voice AI assistant.
+
+![Mission Environmental Physics & Conversational Voice AI Assistant](screenshots/mission_parameters_astra_ai.png)
+
+---
+
+### 4. Daily Clinical Health Assessment & SANS Screening
+Daily health assessment protocol evaluating vital signs against personalized baselines, Spaceflight Associated Neuro-ocular Syndrome (SANS) symptom cluster detection, and interactive anatomical body mapping.
+
+![Daily Clinical Health Assessment & SANS Screening](screenshots/daily_assessment.png)
+
+---
+
+### 5. Extravehicular Activity (EVA) Readiness Clearance
+Deterministic EVA clearance scoring engine assessing pre-breathe vitals, tympanic middle-ear pressure equalization, cumulative radiation dosimeter readings, and musculoskeletal joint mobility.
+
+![Extravehicular Activity (EVA) Readiness Clearance](screenshots/eva_clearance.png)
+
+---
+
+### 6. Fatigue & Cognitive Alertness Readiness
+Sleep debt evaluation, subjective fatigue indexing, and interactive in-browser Psychomotor Vigilance Reaction Time testing benchmarked against a 250 ms spaceflight standard.
+
+![Fatigue & Cognitive Alertness Readiness](screenshots/fatigue_readiness.png)
+
+---
+
+### 7. Spaceflight Operational Simulation Scenarios
+Pre-configured clinical spaceflight simulation catalog featuring Artemis Lunar EVA, Mars Solar Particle Event, Deep Space SANS Incursion, and ECLSS Scrubber Failure scenarios.
+
+![Spaceflight Operational Simulation Scenarios](screenshots/simulations.png)
+
+---
+
+### 8. Real-Time ARCHeR Wearable Actigraphy & Telemetry Stream Simulator
+Interactive in-browser simulator for generating and streaming real-time nominal, fatigue, and critical distress telemetry packets directly into the scoring engines.
+
+![Real-Time ARCHeR Actigraphy & Telemetry Stream Simulator](screenshots/archer_simulator.png)
+
